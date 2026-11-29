@@ -1,26 +1,33 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Dashboard } from "./Dashboard";
 
-const { routesQuery } = vi.hoisted(() => ({ routesQuery: vi.fn() }));
+const { routesQuery, userQuery, sessionStatus } = vi.hoisted(() => ({
+  routesQuery: vi.fn(),
+  userQuery: vi.fn(),
+  sessionStatus: { value: "authenticated" },
+}));
 
 vi.mock("next-auth/react", () => ({
-  useSession: () => ({ status: "authenticated" }),
+  useSession: () => ({ status: sessionStatus.value }),
 }));
 vi.mock("~/frontend/features/auth/components/AuthUserMenu", () => ({
   AuthUserMenu: () => null,
 }));
 vi.mock("~/frontend/features/user/api/useCurrentUserQuery", () => ({
-  useCurrentUserQuery: () => ({
-    user: { name: "ランナー", pace: "5:00" },
-    isLoading: false,
-    error: null,
-  }),
+  useCurrentUserQuery: userQuery,
 }));
 vi.mock("~/frontend/features/route/api/useRoutesQuery", () => ({
   useRoutesQuery: routesQuery,
 }));
 beforeEach(() => {
+  vi.clearAllMocks();
+  sessionStatus.value = "authenticated";
+  userQuery.mockReturnValue({
+    user: { name: "ランナー", pace: "5:00" },
+    isLoading: false,
+    error: null,
+  });
   routesQuery.mockReturnValue({
     routes: [
       {
@@ -39,6 +46,67 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Dashboard", () => {
+  it("ログイン後はプロフィールと件数を表示し、導入文は表示しない", () => {
+    render(<Dashboard />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "登録ルート" }),
+    ).toBeInTheDocument();
+    const profile = within(
+      screen.getByRole("region", { name: "プロフィール" }),
+    );
+    expect(
+      profile.getByRole("heading", { name: "ランナー" }),
+    ).toBeInTheDocument();
+    expect(profile.getByText("設定ペース：5分00秒 / km")).toBeInTheDocument();
+    expect(screen.getByText("1件")).toBeInTheDocument();
+    expect(screen.queryByText("MY HOME")).not.toBeInTheDocument();
+    expect(screen.queryByText("次は、どこを走ろう？")).not.toBeInTheDocument();
+  });
+  it("プロフィールがなければ既定名とペース未設定を表示する", () => {
+    userQuery.mockReturnValue({ user: null, isLoading: false, error: null });
+    render(<Dashboard />);
+    const profile = within(
+      screen.getByRole("region", { name: "プロフィール" }),
+    );
+    expect(
+      profile.getByRole("heading", { name: "ランナー" }),
+    ).toBeInTheDocument();
+    expect(profile.getByText("設定ペース：未設定")).toBeInTheDocument();
+  });
+  it.each([
+    { isLoading: true, error: null, role: "status", text: "読み込み中..." },
+    {
+      isLoading: false,
+      error: new Error("failed"),
+      role: "alert",
+      text: "プロフィールを取得できませんでした。",
+    },
+  ])(
+    "プロフィール取得中・失敗時も編集リンクを維持する（$role）",
+    ({ isLoading, error, role, text }) => {
+      userQuery.mockReturnValue({ user: null, isLoading, error });
+      render(<Dashboard />);
+      const profile = within(
+        screen.getByRole("region", { name: "プロフィール" }),
+      );
+      expect(profile.getByRole(role)).toHaveTextContent(text);
+      expect(
+        profile.getByRole("link", { name: "プロフィールを編集" }),
+      ).toHaveAttribute("href", "/settings/profile");
+    },
+  );
+  it("未ログイン時は既存の導入文とログイン案内を維持する", () => {
+    sessionStatus.value = "unauthenticated";
+    render(<Dashboard />);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "次は、どこを走ろう？" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "ログインして始める" }),
+    ).toBeInTheDocument();
+    expect(userQuery).not.toHaveBeenCalled();
+    expect(routesQuery).not.toHaveBeenCalled();
+  });
   it("登録ルートをID指定の詳細ページへのリンクとして表示する", () => {
     render(<Dashboard />);
     expect(
@@ -79,6 +147,7 @@ describe("Dashboard", () => {
     expect(
       screen.queryByText("最初のルートを作ってみましょう"),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText(/^\d+件$/)).not.toBeInTheDocument();
   });
   it("取得失敗時はカードや空状態の代わりにエラーを表示する", () => {
     routesQuery.mockReturnValue({
@@ -93,5 +162,6 @@ describe("Dashboard", () => {
     expect(
       screen.queryByText("最初のルートを作ってみましょう"),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText(/^\d+件$/)).not.toBeInTheDocument();
   });
 });

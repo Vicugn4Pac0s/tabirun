@@ -2,18 +2,16 @@
 
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
-import { Plus, Route, UserRound } from "lucide-react";
+import { Plus, Route } from "lucide-react";
 import { AuthUserMenu } from "~/frontend/features/auth/components/AuthUserMenu";
 import { Button } from "~/frontend/components/ui/button";
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "~/frontend/components/ui/avatar";
 import { useCurrentUserQuery } from "~/frontend/features/user/api/useCurrentUserQuery";
+import { UserProfileSummary } from "~/frontend/features/user/components/UserProfileSummary";
 import { useRoutesQuery } from "~/frontend/features/route/api/useRoutesQuery";
 import { RouteList } from "~/frontend/features/route/components/RouteList";
 import { InlineError } from "~/frontend/components/app-ui/InlineError";
+import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
+import { cn } from "~/frontend/lib/utils";
 
 function PersonalDashboard() {
   const { user, isLoading, error } = useCurrentUserQuery();
@@ -25,57 +23,22 @@ function PersonalDashboard() {
 
   return (
     <>
-      <section
-        aria-labelledby="profile-title"
-        className="rounded-2xl border bg-white p-6 sm:p-8"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <Avatar className="h-16 w-16">
-              <AvatarImage src={user?.image ?? undefined} alt="" />
-              <AvatarFallback>
-                <UserRound aria-hidden="true" />
-              </AvatarFallback>
-            </Avatar>
-            <div>
-              <h2 id="profile-title" className="text-sm text-gray-500">
-                マイプロフィール
-              </h2>
-              {isLoading ? (
-                <p role="status">読み込み中...</p>
-              ) : error ? (
-                <p role="alert" className="text-destructive">
-                  プロフィールを取得できませんでした。
-                </p>
-              ) : (
-                <>
-                  <p className="mt-1 text-xl font-bold">
-                    {user?.name ?? "ランナー"}
-                  </p>
-                  <p className="mt-1 text-sm text-gray-500">
-                    設定ペース：{user?.pace ?? "未設定"}
-                  </p>
-                </>
-              )}
-            </div>
-          </div>
-          <Button variant="outline" asChild>
-            <Link href="/settings/profile">プロフィールを編集</Link>
-          </Button>
-        </div>
-      </section>
+      <UserProfileSummary user={user} isLoading={isLoading} error={error} />
       <section
         aria-labelledby="routes-title"
-        className="mt-8 border-t border-border py-8 md:mt-12 md:py-12"
+        className="border-t border-border py-8 md:py-12"
       >
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2
+        <div className="mb-6 flex flex-col items-start gap-4 md:mb-8 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <h1
               id="routes-title"
-              className="text-2xl font-black leading-snug md:text-[2rem]"
+              className="text-[2rem] font-black leading-snug"
             >
               登録ルート
-            </h2>
+            </h1>
+            {!routesLoading && !routesError && (
+              <p className="text-sm text-muted-foreground">{routes.length}件</p>
+            )}
           </div>
           <Button asChild className="h-12 rounded-lg">
             <Link href="/routes/new">
@@ -128,14 +91,21 @@ export function Dashboard() {
           <AuthUserMenu />
         </div>
       </header>
-      <div className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-        <div className="mb-8">
-          <p className="mb-2 text-sm font-medium text-gray-500">MY HOME</p>
-          <h1 className="text-3xl font-bold">次は、どこを走ろう？</h1>
-          <p className="mt-3 text-gray-500">
-            自分のルートを見つけて、ランニングの準備を始めましょう。
-          </p>
-        </div>
+      <PageContainer
+        className={cn(
+          "max-w-6xl md:px-8",
+          status === "authenticated" ? "py-0" : "py-10 sm:py-14",
+        )}
+      >
+        {status !== "authenticated" && (
+          <div className="mb-8">
+            <p className="mb-2 text-sm font-medium text-gray-500">MY HOME</p>
+            <h1 className="text-3xl font-bold">次は、どこを走ろう？</h1>
+            <p className="mt-3 text-gray-500">
+              自分のルートを見つけて、ランニングの準備を始めましょう。
+            </p>
+          </div>
+        )}
         {status === "loading" ? (
           <p role="status">読み込み中...</p>
         ) : status === "authenticated" ? (
@@ -152,7 +122,7 @@ export function Dashboard() {
             <Button onClick={() => void signIn()}>ログインして始める</Button>
           </section>
         )}
-      </div>
+      </PageContainer>
     </div>
   );
 }
