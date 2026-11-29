@@ -9,6 +9,7 @@ import { UserProfileSummary } from "~/frontend/features/user/components/UserProf
 import { useRoutesQuery } from "~/frontend/features/route/api/useRoutesQuery";
 import { RouteList } from "~/frontend/features/route/components/RouteList";
 import { InlineError } from "~/frontend/components/app-ui/InlineError";
+import { Header } from "~/frontend/components/app-ui/Header";
 import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
 
 /** ログイン済みユーザーのプロフィールと登録ルートを表示する。 */
@@ -22,12 +23,9 @@ export function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-          <span className="text-xl font-bold tracking-wider">TABIRUN</span>
-          <AuthUserMenu />
-        </div>
-      </header>
+      <Header>
+        <AuthUserMenu />
+      </Header>
       <PageContainer className="max-w-6xl py-0 md:px-8">
         <UserProfileSummary user={user} isLoading={isLoading} error={error} />
         <section

@@ -3,18 +3,16 @@
 import { signIn } from "next-auth/react";
 import { AuthUserMenu } from "~/frontend/features/auth/components/AuthUserMenu";
 import { Button } from "~/frontend/components/ui/button";
+import { Header } from "~/frontend/components/app-ui/Header";
 import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
 
 /** ログイン前のトップページとログイン案内を表示する。 */
 export function Home() {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
-          <span className="text-xl font-bold tracking-wider">TABIRUN</span>
-          <AuthUserMenu />
-        </div>
-      </header>
+      <Header>
+        <AuthUserMenu />
+      </Header>
       <PageContainer className="max-w-6xl py-10 sm:py-14 md:px-8">
         <div className="mb-8">
           <p className="mb-2 text-sm font-medium text-gray-500">MY HOME</p>
