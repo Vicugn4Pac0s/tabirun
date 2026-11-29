@@ -12,7 +12,8 @@ import {
 } from "~/frontend/components/ui/avatar";
 import { useCurrentUserQuery } from "~/frontend/features/user/api/useCurrentUserQuery";
 import { useRoutesQuery } from "~/frontend/features/route/api/useRoutesQuery";
-import { RouteCard } from "~/frontend/features/route/components/RouteCard";
+import { RouteList } from "~/frontend/features/route/components/RouteList";
+import { InlineError } from "~/frontend/components/app-ui/InlineError";
 
 function PersonalDashboard() {
   const { user, isLoading, error } = useCurrentUserQuery();
@@ -88,12 +89,9 @@ function PersonalDashboard() {
             ルートを読み込み中...
           </p>
         ) : routesError ? (
-          <p
-            role="alert"
-            className="border-y border-border py-6 text-destructive"
-          >
+          <InlineError>
             ルートを取得できませんでした。時間をおいて再度お試しください。
-          </p>
+          </InlineError>
         ) : routes.length === 0 ? (
           <div className="border-y border-border px-6 py-12 text-center">
             <Route
@@ -109,16 +107,7 @@ function PersonalDashboard() {
             </Button>
           </div>
         ) : (
-          <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden">
-            {routes.map((route) => (
-              <li
-                key={route.id}
-                className="w-[75vw] min-w-0 shrink-0 snap-start md:w-auto"
-              >
-                <RouteCard route={route} pace={user?.pace} />
-              </li>
-            ))}
-          </ul>
+          <RouteList routes={routes} pace={user?.pace} />
         )}
       </section>
     </>
