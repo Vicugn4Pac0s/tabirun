@@ -15,7 +15,10 @@ describe("Home", () => {
     const user = userEvent.setup();
     render(<Home />);
     expect(
-      screen.getByRole("heading", { level: 1, name: "次は、どこを走ろう？" }),
+      screen.getByRole("heading", {
+        level: 1,
+        name: /次は、どこを\s*走ろう？/,
+      }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "プロフィール" }),

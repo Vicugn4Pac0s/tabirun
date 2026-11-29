@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { signIn } from "next-auth/react";
 import { AuthUserMenu } from "~/frontend/features/auth/components/AuthUserMenu";
-import { Button } from "~/frontend/components/ui/button";
+import { PrimaryButton } from "~/frontend/components/app-ui/PrimaryButton";
 import { Header } from "~/frontend/components/app-ui/Header";
 import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
 
@@ -13,23 +14,52 @@ export function Home() {
       <Header>
         <AuthUserMenu />
       </Header>
-      <PageContainer className="max-w-6xl py-10 sm:py-14 md:px-8">
-        <div className="mb-8">
-          <p className="mb-2 text-sm font-medium text-gray-500">MY HOME</p>
-          <h1 className="text-3xl font-bold">次は、どこを走ろう？</h1>
-          <p className="mt-3 text-gray-500">
-            自分のルートを見つけて、ランニングの準備を始めましょう。
-          </p>
+      <section aria-labelledby="hero-title">
+        <div className="relative h-[400px] overflow-hidden bg-muted md:h-[512px]">
+          <Image
+            src="/images/home-hero.jpg"
+            alt="川沿いの道を走るランナー"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-[61%_center] md:object-[center_57%]"
+          />
+          <div
+            className="absolute inset-0 bg-foreground/15"
+            aria-hidden="true"
+          />
+          <div className="relative mx-auto flex h-full max-w-6xl flex-col justify-end px-4 pb-12 text-white md:justify-center md:px-8 md:pb-0">
+            <p className="mb-4 text-xs font-bold md:mb-6 md:text-sm">
+              走る前に、道を見て決める
+            </p>
+            <h1
+              id="hero-title"
+              className="text-[2rem] font-black leading-[1.1] md:text-[4rem]"
+            >
+              次は、どこを
+              <br />
+              走ろう？
+            </h1>
+          </div>
         </div>
-        <section className="rounded-2xl border bg-white p-8 sm:p-12">
-          <h2 className="text-xl font-bold">知らない道を、自分のコースに。</h2>
-          <p className="mb-6 mt-3 text-gray-600">
-            地図とStreet
-            Viewで下見しながら、ランニングルートを作成・保存できます。
-          </p>
-          <Button onClick={() => void signIn()}>ログインして始める</Button>
-        </section>
-      </PageContainer>
+        <PageContainer className="max-w-6xl py-8 md:flex md:items-center md:justify-between md:gap-8 md:px-8 md:py-10">
+          <div>
+            <h2 className="text-2xl font-bold">
+              知らない道を、自分のコースに。
+            </h2>
+            <p className="mt-3 text-sm text-muted-foreground">
+              地図とStreet
+              Viewで道を確認しながら、ランニングルートを作成・保存できます。
+            </p>
+          </div>
+          <PrimaryButton
+            className="mt-6 shrink-0 md:mt-0"
+            onClick={() => void signIn()}
+          >
+            ログインして始める
+          </PrimaryButton>
+        </PageContainer>
+      </section>
     </div>
   );
 }
