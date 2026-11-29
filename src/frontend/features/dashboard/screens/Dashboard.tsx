@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSession, signIn } from "next-auth/react";
-import { ArrowRight, MapPin, Plus, Route, UserRound } from "lucide-react";
+import { Plus, Route, UserRound } from "lucide-react";
 import { AuthUserMenu } from "~/frontend/features/auth/components/AuthUserMenu";
 import { Button } from "~/frontend/components/ui/button";
 import {
@@ -12,6 +12,7 @@ import {
 } from "~/frontend/components/ui/avatar";
 import { useCurrentUserQuery } from "~/frontend/features/user/api/useCurrentUserQuery";
 import { useRoutesQuery } from "~/frontend/features/route/api/useRoutesQuery";
+import { RouteCard } from "~/frontend/features/route/components/RouteCard";
 
 function PersonalDashboard() {
   const { user, isLoading, error } = useCurrentUserQuery();
@@ -62,17 +63,20 @@ function PersonalDashboard() {
           </Button>
         </div>
       </section>
-      <section aria-labelledby="routes-title" className="mt-10">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+      <section
+        aria-labelledby="routes-title"
+        className="mt-8 border-t border-border py-8 md:mt-12 md:py-12"
+      >
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h2 id="routes-title" className="text-xl font-bold">
+            <h2
+              id="routes-title"
+              className="text-2xl font-black leading-snug md:text-[2rem]"
+            >
               登録ルート
             </h2>
-            <p className="mt-1 text-sm text-gray-500">
-              お気に入りの道を、次のランニングへ。
-            </p>
           </div>
-          <Button asChild>
+          <Button asChild className="h-12 rounded-lg">
             <Link href="/routes/new">
               <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
               新しいルートを作る
@@ -80,24 +84,24 @@ function PersonalDashboard() {
           </Button>
         </div>
         {routesLoading ? (
-          <p role="status" className="py-12 text-center">
+          <p role="status" className="py-12 text-center text-muted-foreground">
             ルートを読み込み中...
           </p>
         ) : routesError ? (
           <p
             role="alert"
-            className="rounded-xl border border-red-200 bg-white p-6 text-destructive"
+            className="border-y border-border py-6 text-destructive"
           >
             ルートを取得できませんでした。時間をおいて再度お試しください。
           </p>
         ) : routes.length === 0 ? (
-          <div className="rounded-2xl border border-dashed bg-white px-6 py-14 text-center">
+          <div className="border-y border-border px-6 py-12 text-center">
             <Route
-              className="mx-auto mb-4 h-8 w-8 text-gray-400"
+              className="mx-auto mb-4 h-8 w-8 text-muted-foreground"
               aria-hidden="true"
             />
             <h3 className="font-bold">最初のルートを作ってみましょう</h3>
-            <p className="mb-5 mt-2 text-sm text-gray-500">
+            <p className="mb-6 mt-2 text-sm text-muted-foreground">
               地図とStreet Viewで道を確認しながら、自分だけのコースを作れます。
             </p>
             <Button variant="outline" asChild>
@@ -105,30 +109,13 @@ function PersonalDashboard() {
             </Button>
           </div>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 [&::-webkit-scrollbar]:hidden">
             {routes.map((route) => (
-              <li key={route.id}>
-                <Link
-                  href={`/routes/${route.id}`}
-                  className="group block h-full w-full rounded-2xl border bg-white p-6 text-left transition hover:border-gray-400 hover:shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-                >
-                  <div className="mb-6 flex items-center justify-between text-gray-400">
-                    <MapPin className="h-5 w-5" aria-hidden="true" />
-                    <ArrowRight
-                      className="h-4 w-4 transition group-hover:translate-x-1"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <h3 className="break-words text-lg font-bold">
-                    {route.title}
-                  </h3>
-                  <p className="mt-4 text-xs text-gray-500">
-                    更新日：
-                    {new Intl.DateTimeFormat("ja-JP").format(
-                      route.updatedAt ?? route.createdAt,
-                    )}
-                  </p>
-                </Link>
+              <li
+                key={route.id}
+                className="w-[75vw] min-w-0 shrink-0 snap-start md:w-auto"
+              >
+                <RouteCard route={route} pace={user?.pace} />
               </li>
             ))}
           </ul>
@@ -145,7 +132,7 @@ function PersonalDashboard() {
 export function Dashboard() {
   const { status } = useSession();
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
+    <div className="min-h-screen bg-background text-foreground">
       <header className="border-b bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
           <span className="text-xl font-bold tracking-wider">TABIRUN</span>

@@ -12,7 +12,7 @@ vi.mock("~/frontend/features/auth/components/AuthUserMenu", () => ({
 }));
 vi.mock("~/frontend/features/user/api/useCurrentUserQuery", () => ({
   useCurrentUserQuery: () => ({
-    user: { name: "ランナー" },
+    user: { name: "ランナー", pace: "5:00" },
     isLoading: false,
     error: null,
   }),
@@ -26,6 +26,7 @@ beforeEach(() => {
       {
         id: 123,
         title: "朝のルート",
+        distanceMeters: 5200,
         createdAt: new Date("2026-10-24"),
         updatedAt: null,
       },
@@ -43,7 +44,12 @@ describe("Dashboard", () => {
     expect(
       screen.getByRole("heading", { name: "朝のルート" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("更新日：2026/10/24")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "登録ルート" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("5.2")).toBeInTheDocument();
+    expect(screen.getByText("目安 26分")).toBeInTheDocument();
+    expect(screen.queryByText(/更新日/)).not.toBeInTheDocument();
     expect(screen.queryByText(/\d+\s*地点/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /朝のルート/ })).toHaveAttribute(
       "href",
@@ -63,5 +69,29 @@ describe("Dashboard", () => {
       "href",
       "/routes/new",
     );
+  });
+  it("読み込み中はカードや空状態を表示しない", () => {
+    routesQuery.mockReturnValue({ routes: [], isLoading: true, error: null });
+    render(<Dashboard />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "ルートを読み込み中...",
+    );
+    expect(
+      screen.queryByText("最初のルートを作ってみましょう"),
+    ).not.toBeInTheDocument();
+  });
+  it("取得失敗時はカードや空状態の代わりにエラーを表示する", () => {
+    routesQuery.mockReturnValue({
+      routes: [],
+      isLoading: false,
+      error: new Error("failed"),
+    });
+    render(<Dashboard />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "ルートを取得できませんでした。",
+    );
+    expect(
+      screen.queryByText("最初のルートを作ってみましょう"),
+    ).not.toBeInTheDocument();
   });
 });
