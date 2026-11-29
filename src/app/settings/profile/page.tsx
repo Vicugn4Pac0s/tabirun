@@ -1,3 +1,6 @@
+import { SessionProvider } from "next-auth/react";
+import { Header } from "~/frontend/components/app-ui/Header";
+import { AuthUserMenu } from "~/frontend/features/auth/components/AuthUserMenu";
 import { redirect } from "next/navigation";
 import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
 import { UserProfileEdit } from "~/frontend/features/user/screens/UserProfileEdit";
@@ -13,12 +16,19 @@ export default async function UserProfileEditPage() {
   if (!state.user) redirect("/");
 
   return (
-    <main>
-      <PageContainer>
-        <UserProfileEdit
-          initialValues={getProfileFormInitialValues(state.user)}
-        />
-      </PageContainer>
-    </main>
+    <SessionProvider session={state.session}>
+      <div className="min-h-screen bg-background text-foreground">
+        <Header>
+          <AuthUserMenu />
+        </Header>
+        <main>
+          <PageContainer className="max-w-[44rem] py-6 md:px-8 md:py-8">
+            <UserProfileEdit
+              initialValues={getProfileFormInitialValues(state.user)}
+            />
+          </PageContainer>
+        </main>
+      </div>
+    </SessionProvider>
   );
 }

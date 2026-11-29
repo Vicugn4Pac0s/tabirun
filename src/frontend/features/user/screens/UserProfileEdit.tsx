@@ -1,11 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { UserProfileEditForm } from "~/frontend/features/user/components/UserProfileEditForm";
+import { useController } from "react-hook-form";
+import { Selectbox } from "~/frontend/components/app-ui/Selectbox";
+import PaceSelect from "~/frontend/features/pace/components/PaceSelect";
+import { Input } from "~/frontend/components/ui/input";
+import { PrimaryButton } from "~/frontend/components/app-ui/PrimaryButton";
+import { FormField } from "~/frontend/components/app-ui/FormField";
+import { genderOptions } from "~/frontend/features/user/constants";
 import { useUserProfileEdit } from "~/frontend/features/user/hooks/useUserProfileEdit";
 import type { UserProfileUpdateInput } from "~/shared/schemas";
 
 type UserProfileEditProps = { initialValues: UserProfileUpdateInput };
+
+const toOptionalString = (value: string) => (value === "" ? undefined : value);
+
+const toOptionalNumber = (value: string) =>
+  value === "" ? undefined : Number(value);
 
 /**
  * プロフィールの編集フォームとホームへのリンクを表示する。
@@ -13,22 +24,124 @@ type UserProfileEditProps = { initialValues: UserProfileUpdateInput };
  */
 export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
   const { form, save, isUpdating } = useUserProfileEdit(initialValues);
+  const {
+    register,
+    control,
+    formState: { errors },
+  } = form;
+  const { field: gender } = useController({ control, name: "gender" });
+  const { field: pace } = useController({ control, name: "pace" });
+  // zodResolverはパスのないフォーム全体のエラーを空文字キーに格納する。
+  const formError = Object.entries(errors).find(([field]) => field === "")?.[1]
+    ?.message;
+
   return (
-    <section className="space-y-6 rounded-xl border bg-white p-6 shadow-sm">
-      <Link href="/" className="inline-block font-medium underline">
-        ホームへ戻る
-      </Link>
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">プロフィールを編集</h1>
-        <p className="text-sm text-muted-foreground">
-          任意のプロフィール情報を更新できます。
-        </p>
+    <section>
+      <header className="mb-6 flex flex-col gap-2 border-b border-border pb-6 md:mb-8 md:flex-row md:items-center md:justify-between md:gap-4">
+        <h1 className="text-2xl font-semibold md:text-[2rem]">
+          プロフィールを編集
+        </h1>
+        <Link
+          href="/"
+          className="self-start text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 md:self-auto"
+        >
+          ← 登録ルートに戻る
+        </Link>
       </header>
-      <UserProfileEditForm
-        form={form}
-        onSubmit={save}
-        isSubmitting={isUpdating}
-      />
+      <form
+        className="space-y-6"
+        onSubmit={(event) => {
+          void save(event);
+        }}
+      >
+        <FormField label="生年月日" error={errors.birthDate?.message}>
+          {(fieldProps) => (
+            <Input
+              {...fieldProps}
+              type="date"
+              disabled={isUpdating}
+              {...register("birthDate", {
+                setValueAs: toOptionalString,
+              })}
+            />
+          )}
+        </FormField>
+
+        <FormField label="性別" error={errors.gender?.message}>
+          {(fieldProps) => (
+            <Selectbox
+              {...fieldProps}
+              onBlur={gender.onBlur}
+              items={genderOptions}
+              value={gender.value}
+              onValueChange={gender.onChange}
+              placeholder="選択してください"
+              className="w-full"
+              disabled={isUpdating}
+            />
+          )}
+        </FormField>
+
+        <FormField label="ランニングのペース" error={errors.pace?.message}>
+          {(fieldProps) => (
+            <PaceSelect
+              {...fieldProps}
+              onBlur={pace.onBlur}
+              value={pace.value}
+              onChangeValue={pace.onChange}
+              placeholder="選択してください"
+              disabled={isUpdating}
+            />
+          )}
+        </FormField>
+
+        <div className="grid grid-cols-2 gap-4 md:gap-6">
+          <FormField label="身長(cm)" error={errors.height?.message}>
+            {(fieldProps) => (
+              <Input
+                {...fieldProps}
+                type="number"
+                step="any"
+                inputMode="numeric"
+                disabled={isUpdating}
+                {...register("height", {
+                  setValueAs: toOptionalNumber,
+                })}
+              />
+            )}
+          </FormField>
+
+          <FormField label="体重(kg)" error={errors.weight?.message}>
+            {(fieldProps) => (
+              <Input
+                {...fieldProps}
+                type="number"
+                step="any"
+                inputMode="numeric"
+                disabled={isUpdating}
+                {...register("weight", {
+                  setValueAs: toOptionalNumber,
+                })}
+              />
+            )}
+          </FormField>
+        </div>
+
+        <div className="border-t border-border pt-6">
+          {formError && (
+            <p role="alert" className="mb-4 text-sm text-destructive">
+              {formError}
+            </p>
+          )}
+          <PrimaryButton
+            type="submit"
+            className="w-full text-sm font-medium md:w-auto md:min-w-36 md:px-6"
+            disabled={isUpdating}
+          >
+            {isUpdating ? "更新中..." : "保存する"}
+          </PrimaryButton>
+        </div>
+      </form>
     </section>
   );
 }

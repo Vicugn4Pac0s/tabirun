@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type * as ProfileModule from "~/server/features/user/service";
 import { db } from "~/server/db";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -15,6 +16,12 @@ vi.mock("~/frontend/features/user/screens/UserInitialProfile", () => ({
     initialScreenProps(props);
     return <h1>初期設定</h1>;
   },
+}));
+vi.mock("next-auth/react", () => ({
+  SessionProvider: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("~/frontend/features/auth/components/AuthUserMenu", () => ({
+  AuthUserMenu: () => <button>ユーザーメニュー</button>,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("~/server/auth", () => ({ auth }));
@@ -52,6 +59,13 @@ describe("UserProfileEditPage", () => {
     render(await UserProfileEditPage());
     expect(
       screen.getByRole("heading", { name: "プロフィールを編集" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "TABIRUN トップ" }),
+    ).toHaveAttribute("href", "/");
+    expect(
+      screen.getByRole("button", { name: "ユーザーメニュー" }),
     ).toBeInTheDocument();
     expect(getUserProfileSettings).toHaveBeenCalledWith(db, "owner");
     expect(screenProps).toHaveBeenCalledWith({
