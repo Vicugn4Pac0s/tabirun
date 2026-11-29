@@ -35,7 +35,11 @@ vi.mock("~/trpc/server", () => ({
   HydrateClient: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("~/frontend/features/dashboard/screens/Dashboard", () => ({
-  Dashboard: () => <h1>ホーム</h1>,
+  Dashboard: () => <h1>ダッシュボード</h1>,
+}));
+
+vi.mock("~/frontend/features/home/screens/Home", () => ({
+  Home: () => <h1>トップページ</h1>,
 }));
 
 beforeEach(() => {
@@ -56,7 +60,9 @@ describe("Home", () => {
     );
     expect(prefetchUser).toHaveBeenCalledExactlyOnceWith();
     expect(prefetchRoutes).toHaveBeenCalledExactlyOnceWith();
-    expect(screen.getByRole("heading", { name: "ホーム" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "ダッシュボード" }),
+    ).toBeInTheDocument();
   });
 
   it("2件を並列取得し、両方の完了まで画面を返さない", async () => {
@@ -87,7 +93,9 @@ describe("Home", () => {
     expect(returned).toBe(false);
     resolveRoutes();
     render(await home);
-    expect(screen.getByRole("heading", { name: "ホーム" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "ダッシュボード" }),
+    ).toBeInTheDocument();
   });
 
   it.each([null, { user: {} }])(
@@ -99,8 +107,11 @@ describe("Home", () => {
       expect(prefetchUser).not.toHaveBeenCalled();
       expect(prefetchRoutes).not.toHaveBeenCalled();
       expect(
-        screen.getByRole("heading", { name: "ホーム" }),
+        screen.getByRole("heading", { name: "トップページ" }),
       ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "ダッシュボード" }),
+      ).not.toBeInTheDocument();
     },
   );
 

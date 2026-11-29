@@ -2,15 +2,11 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Dashboard } from "./Dashboard";
 
-const { routesQuery, userQuery, sessionStatus } = vi.hoisted(() => ({
+const { routesQuery, userQuery } = vi.hoisted(() => ({
   routesQuery: vi.fn(),
   userQuery: vi.fn(),
-  sessionStatus: { value: "authenticated" },
 }));
 
-vi.mock("next-auth/react", () => ({
-  useSession: () => ({ status: sessionStatus.value }),
-}));
 vi.mock("~/frontend/features/auth/components/AuthUserMenu", () => ({
   AuthUserMenu: () => null,
 }));
@@ -22,7 +18,6 @@ vi.mock("~/frontend/features/route/api/useRoutesQuery", () => ({
 }));
 beforeEach(() => {
   vi.clearAllMocks();
-  sessionStatus.value = "authenticated";
   userQuery.mockReturnValue({
     user: { name: "ランナー", pace: "5:00" },
     isLoading: false,
@@ -95,18 +90,6 @@ describe("Dashboard", () => {
       ).toHaveAttribute("href", "/settings/profile");
     },
   );
-  it("未ログイン時は既存の導入文とログイン案内を維持する", () => {
-    sessionStatus.value = "unauthenticated";
-    render(<Dashboard />);
-    expect(
-      screen.getByRole("heading", { level: 1, name: "次は、どこを走ろう？" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "ログインして始める" }),
-    ).toBeInTheDocument();
-    expect(userQuery).not.toHaveBeenCalled();
-    expect(routesQuery).not.toHaveBeenCalled();
-  });
   it("登録ルートをID指定の詳細ページへのリンクとして表示する", () => {
     render(<Dashboard />);
     expect(

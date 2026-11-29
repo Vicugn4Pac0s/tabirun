@@ -5,9 +5,10 @@ import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { getUserHomePageSettings } from "~/server/features/user/service";
 import { api, HydrateClient } from "~/trpc/server";
+import { Home } from "~/frontend/features/home/screens/Home";
 import { Dashboard } from "~/frontend/features/dashboard/screens/Dashboard";
 
-export default async function Home() {
+export default async function HomePage() {
   const session = await auth();
 
   const user = session?.user?.id
@@ -28,9 +29,7 @@ export default async function Home() {
   return (
     <HydrateClient>
       <SessionProvider session={session}>
-        <main>
-          <Dashboard />
-        </main>
+        <main>{session?.user?.id ? <Dashboard /> : <Home />}</main>
       </SessionProvider>
     </HydrateClient>
   );
