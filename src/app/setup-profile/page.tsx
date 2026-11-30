@@ -16,8 +16,10 @@ export default async function SetupProfilePage() {
   if (!session?.user?.id) {
     return (
       <main>
-        <PageContainer>
-          <Login />
+        <PageContainer size="narrow">
+          <div className="py-10">
+            <Login />
+          </div>
         </PageContainer>
       </main>
     );
@@ -35,8 +37,12 @@ export default async function SetupProfilePage() {
 
   return (
     <main>
-      <PageContainer className="flex min-h-screen items-center">
-        <UserInitialProfile initialValues={getProfileFormInitialValues(user)} />
+      <PageContainer size="narrow">
+        <div className="flex min-h-screen items-center py-10">
+          <UserInitialProfile
+            initialValues={getProfileFormInitialValues(user)}
+          />
+        </div>
       </PageContainer>
     </main>
   );

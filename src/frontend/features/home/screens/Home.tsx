@@ -28,36 +28,40 @@ export function Home() {
             className="absolute inset-0 bg-foreground/15"
             aria-hidden="true"
           />
-          <div className="relative mx-auto flex h-full max-w-6xl flex-col justify-end px-4 pb-12 text-white md:justify-center md:px-8 md:pb-0">
-            <p className="mb-4 text-xs font-bold md:mb-6 md:text-sm">
-              走る前に、道を見て決める
-            </p>
-            <h1
-              id="hero-title"
-              className="text-[2rem] font-black leading-[1.1] md:text-[4rem]"
-            >
-              次は、どこを
-              <br />
-              走ろう？
-            </h1>
+          <div className="relative flex h-full items-end pb-12 text-white md:items-center md:pb-0">
+            <PageContainer>
+              <p className="mb-4 text-xs font-bold md:mb-6 md:text-sm">
+                走る前に、道を見て決める
+              </p>
+              <h1
+                id="hero-title"
+                className="text-[2rem] font-black leading-[1.1] md:text-[4rem]"
+              >
+                次は、どこを
+                <br />
+                走ろう？
+              </h1>
+            </PageContainer>
           </div>
         </div>
-        <PageContainer className="max-w-6xl py-8 md:flex md:items-center md:justify-between md:gap-8 md:px-8 md:py-10">
-          <div>
-            <h2 className="text-2xl font-bold">
-              知らない道を、自分のコースに。
-            </h2>
-            <p className="mt-3 text-sm text-muted-foreground">
-              地図とStreet
-              Viewで道を確認しながら、ランニングルートを作成・保存できます。
-            </p>
+        <PageContainer>
+          <div className="py-8 md:flex md:items-center md:justify-between md:gap-8 md:py-10">
+            <div>
+              <h2 className="text-2xl font-bold">
+                知らない道を、自分のコースに。
+              </h2>
+              <p className="mt-3 text-sm text-muted-foreground">
+                地図とStreet
+                Viewで道を確認しながら、ランニングルートを作成・保存できます。
+              </p>
+            </div>
+            <PrimaryButton
+              className="mt-6 shrink-0 md:mt-0"
+              onClick={() => void signIn()}
+            >
+              ログインして始める
+            </PrimaryButton>
           </div>
-          <PrimaryButton
-            className="mt-6 shrink-0 md:mt-0"
-            onClick={() => void signIn()}
-          >
-            ログインして始める
-          </PrimaryButton>
         </PageContainer>
       </section>
     </div>

@@ -34,8 +34,10 @@ export default async function RouteDetailsPage({
   return (
     <SessionProvider session={state.session}>
       <main>
-        <PageContainer className="max-w-xl py-8 md:px-8">
-          <RouteDetailEdit key={route.id} route={route} />
+        <PageContainer size="narrow">
+          <div className="py-8">
+            <RouteDetailEdit key={route.id} route={route} />
+          </div>
         </PageContainer>
       </main>
     </SessionProvider>

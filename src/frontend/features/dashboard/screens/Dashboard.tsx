@@ -26,7 +26,7 @@ export function Dashboard() {
       <Header>
         <AuthUserMenu />
       </Header>
-      <PageContainer className="max-w-6xl py-0 md:px-8">
+      <PageContainer>
         <UserProfileSummary user={user} isLoading={isLoading} error={error} />
         <section
           aria-labelledby="routes-title"

@@ -22,10 +22,12 @@ export default async function UserProfileEditPage() {
           <AuthUserMenu />
         </Header>
         <main>
-          <PageContainer className="max-w-[44rem] py-6 md:px-8 md:py-8">
-            <UserProfileEdit
-              initialValues={getProfileFormInitialValues(state.user)}
-            />
+          <PageContainer size="narrow">
+            <div className="py-6 md:py-8">
+              <UserProfileEdit
+                initialValues={getProfileFormInitialValues(state.user)}
+              />
+            </div>
           </PageContainer>
         </main>
       </div>
