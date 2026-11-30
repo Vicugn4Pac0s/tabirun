@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
-import { SessionProvider } from "next-auth/react";
 import { notFound, redirect } from "next/navigation";
+
+import { PageLayout } from "~/app/_components/PageLayout";
 import { routeIdParamSchema } from "~/shared/schemas";
 
 import { RouteDetail } from "~/frontend/features/route/screens/RouteDetail";
@@ -21,7 +22,11 @@ export default async function RouteDetailPage({
   if (!parsedId.success) notFound();
   const state = await getProtectedPageState();
   if (state.status !== "ready") {
-    return <ProtectedPageFallback state={state} />;
+    return (
+      <PageLayout>
+        <ProtectedPageFallback state={state} />
+      </PageLayout>
+    );
   }
 
   const route = await api.route
@@ -34,7 +39,7 @@ export default async function RouteDetailPage({
   if (route.status === "draft") redirect(`/routes/${route.id}/details`);
 
   return (
-    <SessionProvider session={state.session}>
+    <PageLayout session={state.session}>
       <main>
         <PageContainer>
           <div className="py-10">
@@ -42,6 +47,6 @@ export default async function RouteDetailPage({
           </div>
         </PageContainer>
       </main>
-    </SessionProvider>
+    </PageLayout>
   );
 }

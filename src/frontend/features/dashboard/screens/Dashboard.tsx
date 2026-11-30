@@ -2,14 +2,12 @@
 
 import Link from "next/link";
 import { Plus, Route } from "lucide-react";
-import { AuthUserMenu } from "~/frontend/features/auth/components/AuthUserMenu";
 import { Button } from "~/frontend/components/ui/button";
 import { useCurrentUserQuery } from "~/frontend/features/user/api/useCurrentUserQuery";
 import { UserProfileSummary } from "~/frontend/features/user/components/UserProfileSummary";
 import { useRoutesQuery } from "~/frontend/features/route/api/useRoutesQuery";
 import { RouteList } from "~/frontend/features/route/components/RouteList";
 import { InlineError } from "~/frontend/components/app-ui/InlineError";
-import { Header } from "~/frontend/components/app-ui/Header";
 import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
 
 /** ログイン済みユーザーのプロフィールと登録ルートを表示する。 */
@@ -22,10 +20,7 @@ export function Dashboard() {
   } = useRoutesQuery();
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Header>
-        <AuthUserMenu />
-      </Header>
+    <div>
       <PageContainer>
         <UserProfileSummary user={user} isLoading={isLoading} error={error} />
         <section

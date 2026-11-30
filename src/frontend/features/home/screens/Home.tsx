@@ -2,18 +2,13 @@
 
 import Image from "next/image";
 import { signIn } from "next-auth/react";
-import { AuthUserMenu } from "~/frontend/features/auth/components/AuthUserMenu";
 import { PrimaryButton } from "~/frontend/components/app-ui/PrimaryButton";
-import { Header } from "~/frontend/components/app-ui/Header";
 import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
 
 /** ログイン前のトップページとログイン案内を表示する。 */
 export function Home() {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Header>
-        <AuthUserMenu />
-      </Header>
+    <div>
       <section aria-labelledby="hero-title">
         <div className="relative h-[400px] overflow-hidden bg-muted md:h-[512px]">
           <Image

@@ -19,6 +19,8 @@ export const Default: Story = {
     const home = canvas.getByRole("link", { name: "ホームへ戻る" });
     await expect(home).toHaveAttribute("href", "/");
     await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
     await expect(home).toHaveFocus();
   },
 };

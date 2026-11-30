@@ -1,6 +1,6 @@
-import { SessionProvider } from "next-auth/react";
 import { redirect } from "next/navigation";
 
+import { PageLayout } from "~/app/_components/PageLayout";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { getUserHomePageSettings } from "~/server/features/user/service";
@@ -28,9 +28,9 @@ export default async function HomePage() {
 
   return (
     <HydrateClient>
-      <SessionProvider session={session}>
+      <PageLayout session={session}>
         <main>{session?.user?.id ? <Dashboard /> : <Home />}</main>
-      </SessionProvider>
+      </PageLayout>
     </HydrateClient>
   );
 }
