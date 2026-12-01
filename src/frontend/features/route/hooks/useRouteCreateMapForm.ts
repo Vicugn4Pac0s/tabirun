@@ -1,6 +1,7 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { ROUTE_POINTS_MAX } from "~/shared/schemas";
 import { useCreateRouteDraft } from "../api/useCreateRouteDraft";
 import { useRoutePointsForm } from "./useRoutePointsForm";
 
@@ -11,6 +12,8 @@ import { useRoutePointsForm } from "./useRoutePointsForm";
  */
 export function useRouteCreateMapForm() {
   const router = useRouter();
+  const [selectedPoint, setSelectedPoint] =
+    useState<google.maps.LatLngLiteral | null>(null);
   const { createDraft, isCreating } = useCreateRouteDraft();
   const pointsForm = useRoutePointsForm({ points: [] });
   const submitting = useRef(false);
@@ -27,6 +30,7 @@ export function useRouteCreateMapForm() {
       return;
     }
     pointsForm.form.reset(values);
+    pointsForm.clearUndoHistory();
     toast.success("ルートを保存しました。");
     router.replace(`/routes/${id}/details`);
     router.refresh();
@@ -42,5 +46,36 @@ export function useRouteCreateMapForm() {
     });
   };
   const isSaving = pointsForm.isSubmitting || isCreating;
-  return { pointsForm, isSaving, save };
+  const isRegisteredPoint = pointsForm.points.some(
+    (point) =>
+      point.lat === selectedPoint?.lat && point.lng === selectedPoint?.lng,
+  );
+  const pointType: "add" | "delete" = isRegisteredPoint ? "delete" : "add";
+  return {
+    pointsForm,
+    isSaving,
+    save,
+    setSelectedPoint,
+    pointAction: {
+      type: pointType,
+      disabled:
+        isSaving ||
+        !selectedPoint ||
+        (!isRegisteredPoint && pointsForm.points.length >= ROUTE_POINTS_MAX),
+      onClick: () => {
+        if (selectedPoint && !isSaving) pointsForm.togglePoint(selectedPoint);
+      },
+    },
+    undoAction: {
+      disabled: !pointsForm.canUndo || isSaving,
+      onClick: pointsForm.undo,
+    },
+    saveAction: {
+      label: isSaving ? "保存中..." : "詳細入力へ",
+      disabled: !pointsForm.canSave || isSaving,
+      onClick: () => {
+        void save();
+      },
+    },
+  };
 }

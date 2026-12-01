@@ -29,6 +29,31 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 describe("useRouteCreateMapForm", () => {
+  it("未選択では追加を無効にし、選択・追加・Undoに応じて操作状態を更新する", async () => {
+    const { result } = renderHook(() => useRouteCreateMapForm());
+    expect(result.current.pointAction.disabled).toBe(true);
+    expect(result.current.undoAction.disabled).toBe(true);
+    expect(result.current.saveAction.disabled).toBe(true);
+    await act(async () => {
+      result.current.setSelectedPoint(first);
+    });
+    expect(result.current.pointAction.type).toBe("add");
+    expect(result.current.pointAction.disabled).toBe(false);
+    await act(async () => {
+      result.current.pointAction.onClick();
+    });
+    expect(result.current.pointsForm.points).toEqual([first]);
+    expect(result.current.pointAction.type).toBe("delete");
+    expect(result.current.undoAction.disabled).toBe(false);
+    expect(result.current.saveAction.disabled).toBe(true);
+    await act(async () => {
+      result.current.undoAction.onClick();
+    });
+    expect(result.current.pointsForm.points).toEqual([]);
+    expect(result.current.pointAction.type).toBe("add");
+    expect(result.current.undoAction.disabled).toBe(true);
+  });
+
   it("0地点から始め、2地点で下書きを保存して詳細入力に進む", async () => {
     const { result } = renderHook(() => useRouteCreateMapForm());
     expect(result.current.pointsForm.points).toEqual([]);
@@ -87,6 +112,9 @@ describe("useRouteCreateMapForm", () => {
       expect(result.current.pointsForm.isSubmitting).toBe(true),
     );
     expect(result.current.isSaving).toBe(true);
+    expect(result.current.pointAction.disabled).toBe(true);
+    expect(result.current.undoAction.disabled).toBe(true);
+    expect(result.current.saveAction.disabled).toBe(true);
     act(() => result.current.pointsForm.reset());
     expect(confirm).not.toHaveBeenCalled();
     await act(async () => {
@@ -98,6 +126,9 @@ describe("useRouteCreateMapForm", () => {
     status.isCreating = true;
     rerender();
     expect(result.current.isSaving).toBe(true);
+    expect(result.current.pointAction.disabled).toBe(true);
+    expect(result.current.undoAction.disabled).toBe(true);
+    expect(result.current.saveAction.disabled).toBe(true);
     await act(() => result.current.save());
     expect(createDraft).toHaveBeenCalledOnce();
   });

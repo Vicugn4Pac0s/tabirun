@@ -227,7 +227,7 @@ describe("RouteCreateMap", () => {
       screen.getByRole("button", { name: "Street Viewを次の地点へ" }),
     );
     await user.click(screen.getByRole("button", { name: "地点を追加" }));
-    await user.click(screen.getByRole("button", { name: "詳細入力へ進む" }));
+    await user.click(screen.getByRole("button", { name: "詳細入力へ" }));
     const back = screen.getByRole("link", { name: "登録ルートに戻る" });
     expect(back).toHaveAttribute("aria-disabled", "true");
     expect(back).toHaveAttribute("tabindex", "-1");
@@ -257,9 +257,7 @@ describe("RouteCreateMap", () => {
       screen.queryByRole("button", { name: "作成途中のルート" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "ルート名" })).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "詳細入力へ進む" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "詳細入力へ" })).toBeDisabled();
     expect(
       screen.queryByText("保存するには2地点以上を登録してください。"),
     ).not.toBeInTheDocument();
@@ -293,7 +291,7 @@ describe("RouteCreateMap", () => {
     expect(screen.getByText("5.2")).toBeInTheDocument();
     expect(screen.getByText("予想時間")).toBeInTheDocument();
     expect(screen.getByText("消費カロリー")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "詳細入力へ進む" }));
+    await user.click(screen.getByRole("button", { name: "詳細入力へ" }));
     expect(createDraft).toHaveBeenCalledWith({
       points: [defaultCenter, { lat: 36, lng: 136 }],
     });
@@ -403,7 +401,7 @@ describe("RouteCreateMap", () => {
       within(dialog).queryByRole("textbox", { name: "ルート名" }),
     ).toBeNull();
     expect(
-      within(dialog).queryByRole("button", { name: "詳細入力へ進む" }),
+      within(dialog).queryByRole("button", { name: "詳細入力へ" }),
     ).not.toBeInTheDocument();
     expect(within(dialog).getByText("ペース 5:00")).toBeInTheDocument();
     expect(within(dialog).queryByRole("list")).not.toBeInTheDocument();

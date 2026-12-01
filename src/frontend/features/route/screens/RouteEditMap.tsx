@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { PrimaryButton } from "~/frontend/components/app-ui/PrimaryButton";
 import { ActionsDropdownMenu } from "~/frontend/components/app-ui/ActionsDropdownMenu";
 import { GuardedLink } from "~/frontend/providers/GuardedLink";
 import { DropdownMenuItem } from "~/frontend/components/ui/dropdown-menu";
@@ -16,6 +15,8 @@ import { useRouteEditMapForm } from "../hooks/useRouteEditMapForm";
 import type { RouterOutputs } from "~/trpc/react";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMap } from "../components/RouteMap";
+import { RouteControls } from "../components/RouteControls";
+import { ROUTE_POINTS_MAX } from "~/shared/schemas";
 
 import { RouteBackLink } from "../components/RouteBackLink";
 import RouteMenuButton from "../components/RouteMenuButton";
@@ -28,8 +29,15 @@ type RouteEditMapProps = {
 };
 
 function RouteEditMapContent({ route }: RouteEditMapProps) {
-  const { pointsForm, isSaving, save } = useRouteEditMapForm(route);
-  const { points, togglePoint, confirmDiscard } = pointsForm;
+  const {
+    pointsForm,
+    isSaving,
+    setSelectedPoint,
+    pointAction,
+    undoAction,
+    saveAction,
+  } = useRouteEditMapForm(route);
+  const { points, confirmDiscard } = pointsForm;
   const { polylinePath, directions, isLoading, warningMessage } =
     useRouteDirection(route, points);
   const { pace, setPace, weightKg } = useRunEstimateInputs();
@@ -62,56 +70,67 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
         isLoading={isLoading}
         fitToRoute
         topLeft={
-          <div className="flex items-center gap-2">
-            <RouteBackLink
-              href={`/routes/${route.id}${route.status === "draft" ? "/details" : ""}`}
-              label="ルート詳細に戻る"
-              disabled={isSaving}
-            />
-            <RouteMenuButton
-              label={getRouteMenuLabel(directions?.distanceMeters, isLoading)}
-              aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
-              aria-expanded={panelOpen}
-              onClick={() => setPanelOpen((value) => !value)}
-            />
+          <div className="flex flex-col items-start gap-2">
+            <div className="flex items-center gap-2">
+              <RouteBackLink
+                href={`/routes/${route.id}${route.status === "draft" ? "/details" : ""}`}
+                label="ルート詳細に戻る"
+                disabled={isSaving}
+              />
+              <RouteMenuButton
+                label={getRouteMenuLabel(directions?.distanceMeters, isLoading)}
+                aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
+                aria-expanded={panelOpen}
+                onClick={() => setPanelOpen((value) => !value)}
+              />
+            </div>
+            <div
+              role="status"
+              aria-label="ルートの地点数"
+              className="px-1 text-xs leading-4 text-foreground"
+            >
+              <p>
+                地点{" "}
+                <strong className="font-inter font-bold tabular-nums text-primary">
+                  {points.length}
+                </strong>{" "}
+                / {ROUTE_POINTS_MAX}
+              </p>
+              {points.length >= ROUTE_POINTS_MAX && (
+                <p className="mt-2">1ルート{ROUTE_POINTS_MAX}地点までです</p>
+              )}
+            </div>
           </div>
         }
         topRight={
-          <>
-            <PrimaryButton
-              onClick={() => {
-                void save();
-              }}
-              disabled={!pointsForm.canSave || isSaving}
-            >
-              {isSaving ? "更新中..." : "更新する"}
-            </PrimaryButton>
-            <ActionsDropdownMenu
-              aria-label="ルート操作を開く"
-              disabled={isSaving}
-            >
-              <DropdownMenuItem asChild>
-                <GuardedLink
-                  href={`/routes/${route.id}${route.status === "draft" ? "/details" : ""}`}
-                >
-                  ルート詳細に戻る
-                </GuardedLink>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={!pointsForm.isDirty || isSaving}
-                onSelect={pointsForm.reset}
+          <ActionsDropdownMenu
+            aria-label="ルート操作を開く"
+            disabled={isSaving}
+          >
+            <DropdownMenuItem asChild>
+              <GuardedLink
+                href={`/routes/${route.id}${route.status === "draft" ? "/details" : ""}`}
               >
-                リセット
-              </DropdownMenuItem>
-            </ActionsDropdownMenu>
-          </>
+                ルート詳細に戻る
+              </GuardedLink>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!pointsForm.isDirty || isSaving}
+              onSelect={pointsForm.reset}
+            >
+              リセット
+            </DropdownMenuItem>
+          </ActionsDropdownMenu>
         }
         warning={warningMessage}
-        editing={{
-          points,
-          disabled: isSaving,
-          onTogglePoint: togglePoint,
-        }}
+        onSelectedPointChange={setSelectedPoint}
+        bottomControls={
+          <RouteControls
+            pointAction={pointAction}
+            undoAction={undoAction}
+            saveAction={saveAction}
+          />
+        }
       />
     </RouteMapLayout>
   );

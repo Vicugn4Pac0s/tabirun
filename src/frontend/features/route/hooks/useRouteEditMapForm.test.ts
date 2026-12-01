@@ -28,6 +28,35 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 describe("useRouteEditMapForm", () => {
+  it.each([false, true])(
+    "上限では追加を拒否し、登録地点なら削除できる（%s）",
+    async (registered) => {
+      const points = Array.from({ length: 27 }, (_, index) => ({
+        lat: 35 + index / 100,
+        lng: 135,
+      }));
+      const selected = registered ? { lat: 35, lng: 135 } : extra;
+      const { result } = renderHook(() =>
+        useRouteEditMapForm({ ...route, points }),
+      );
+      expect(result.current.pointAction.disabled).toBe(true);
+      await act(async () => {
+        result.current.setSelectedPoint(selected);
+      });
+      expect(result.current.pointAction.type).toBe(
+        registered ? "delete" : "add",
+      );
+      expect(result.current.pointAction.disabled).toBe(!registered);
+      await act(async () => {
+        result.current.pointAction.onClick();
+      });
+      expect(result.current.pointsForm.points).toHaveLength(
+        registered ? 26 : 27,
+      );
+      expect(result.current.undoAction.disabled).toBe(!registered);
+    },
+  );
+
   it.each(["draft", "completed"] as const)(
     "%sの地点だけを更新し、状態に応じた画面へ戻る",
     async (status) => {
@@ -83,6 +112,9 @@ describe("useRouteEditMapForm", () => {
     });
     await waitFor(() => expect(updatePoints).toHaveBeenCalledOnce());
     expect(result.current.isSaving).toBe(true);
+    expect(result.current.pointAction.disabled).toBe(true);
+    expect(result.current.undoAction.disabled).toBe(true);
+    expect(result.current.saveAction.disabled).toBe(true);
     act(() => result.current.pointsForm.reset());
     expect(confirm).not.toHaveBeenCalled();
     await act(async () => {

@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { RouteDraftDialog } from "../components/RouteDraftDialog";
-import { PrimaryButton } from "~/frontend/components/app-ui/PrimaryButton";
 import { ActionsDropdownMenu } from "~/frontend/components/app-ui/ActionsDropdownMenu";
 import { GuardedLink } from "~/frontend/providers/GuardedLink";
 import { DropdownMenuItem } from "~/frontend/components/ui/dropdown-menu";
@@ -16,6 +15,8 @@ import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWar
 import { useRouteCreateMapForm } from "../hooks/useRouteCreateMapForm";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMap } from "../components/RouteMap";
+import { RouteControls } from "../components/RouteControls";
+import { ROUTE_POINTS_MAX } from "~/shared/schemas";
 
 import { RouteBackLink } from "../components/RouteBackLink";
 import RouteMenuButton from "../components/RouteMenuButton";
@@ -23,8 +24,15 @@ import RouteMenuButton from "../components/RouteMenuButton";
 type RouteCreateMapProps = { defaultCenter: google.maps.LatLngLiteral };
 
 function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
-  const { pointsForm, isSaving, save } = useRouteCreateMapForm();
-  const { points, togglePoint, confirmDiscard } = pointsForm;
+  const {
+    pointsForm,
+    isSaving,
+    setSelectedPoint,
+    pointAction,
+    undoAction,
+    saveAction,
+  } = useRouteCreateMapForm();
+  const { points, confirmDiscard } = pointsForm;
   const { polylinePath, directions, isLoading, error } = useRoutePolylinePath(
     points,
     { canUseDirections: true },
@@ -69,62 +77,71 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
         }))}
         isLoading={isLoading}
         topLeft={
-          <div className="flex items-center gap-2">
-            <RouteBackLink
-              href="/"
-              label="登録ルートに戻る"
-              disabled={isSaving}
-            />
-            <RouteMenuButton
-              label={getRouteMenuLabel(directions?.distanceMeters, isLoading)}
-              aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
-              aria-expanded={panelOpen}
-              onClick={() => setPanelOpen((value) => !value)}
-            />
+          <div className="flex flex-col items-start gap-2">
+            <div className="flex items-center gap-2">
+              <RouteBackLink
+                href="/"
+                label="登録ルートに戻る"
+                disabled={isSaving}
+              />
+              <RouteMenuButton
+                label={getRouteMenuLabel(directions?.distanceMeters, isLoading)}
+                aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
+                aria-expanded={panelOpen}
+                onClick={() => setPanelOpen((value) => !value)}
+              />
+            </div>
+            <div
+              role="status"
+              aria-label="ルートの地点数"
+              className="px-1 text-xs leading-4 text-foreground"
+            >
+              <p>
+                地点{" "}
+                <strong className="font-inter font-bold tabular-nums text-primary">
+                  {points.length}
+                </strong>{" "}
+                / {ROUTE_POINTS_MAX}
+              </p>
+              {points.length >= ROUTE_POINTS_MAX && (
+                <p className="mt-2">1ルート{ROUTE_POINTS_MAX}地点までです</p>
+              )}
+            </div>
           </div>
         }
         topRight={
-          <>
-            <PrimaryButton
-              aria-label={isSaving ? "保存中..." : "詳細入力へ進む"}
-              onClick={() => {
-                void save();
-              }}
-              disabled={!pointsForm.canSave || isSaving}
+          <ActionsDropdownMenu
+            aria-label="ルート操作を開く"
+            disabled={isSaving}
+            modal={false}
+            ref={actionsTriggerRef}
+            onCloseAutoFocus={(event) => {
+              if (draftsOpen) event.preventDefault();
+            }}
+          >
+            <DropdownMenuItem onSelect={() => setDraftsOpen(true)}>
+              下書きから再開
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <GuardedLink href={"/"}>ホームへ戻る</GuardedLink>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={!pointsForm.isDirty || isSaving}
+              onSelect={pointsForm.reset}
             >
-              {isSaving ? "保存中..." : "次へ"}
-            </PrimaryButton>
-            {/* 下書きダイアログへフォーカスを渡せるよう、メニュー内に閉じ込めない。 */}
-            <ActionsDropdownMenu
-              aria-label="ルート操作を開く"
-              disabled={isSaving}
-              modal={false}
-              ref={actionsTriggerRef}
-              onCloseAutoFocus={(event) => {
-                if (draftsOpen) event.preventDefault();
-              }}
-            >
-              <DropdownMenuItem onSelect={() => setDraftsOpen(true)}>
-                下書きから再開
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <GuardedLink href={"/"}>ホームへ戻る</GuardedLink>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={!pointsForm.isDirty || isSaving}
-                onSelect={pointsForm.reset}
-              >
-                リセット
-              </DropdownMenuItem>
-            </ActionsDropdownMenu>
-          </>
+              リセット
+            </DropdownMenuItem>
+          </ActionsDropdownMenu>
         }
         warning={warningMessage}
-        editing={{
-          points,
-          disabled: isSaving,
-          onTogglePoint: togglePoint,
-        }}
+        onSelectedPointChange={setSelectedPoint}
+        bottomControls={
+          <RouteControls
+            pointAction={pointAction}
+            undoAction={undoAction}
+            saveAction={saveAction}
+          />
+        }
       />
     </RouteMapLayout>
   );

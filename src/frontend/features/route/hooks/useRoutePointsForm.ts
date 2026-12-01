@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useFormState, useWatch } from "react-hook-form";
 import {
@@ -9,7 +9,8 @@ import {
 
 /**
  * 初回のルートを基準に編集状態・地点操作・破棄確認を返す。入力の変更後も基準は更新しない。
- * 変更中はブラウザ離脱を警告し、リセット時は確認後に初回の値へ戻す。
+ * 地点の追加・削除は1操作ずつ戻せる。リセット時は確認後に初回値へ戻し、履歴を消去する。
+ * 変更中はブラウザ離脱を警告する。
  */
 export function useRoutePointsForm(route: RouteCreateDraftInput) {
   const [initial] = useState(() => ({
@@ -25,13 +26,32 @@ export function useRoutePointsForm(route: RouteCreateDraftInput) {
     control: form.control,
   });
   const canSave = isDirty && isValid;
+  const history = useRef<RouteCreateDraftInput["points"][]>([]);
+  const [canUndo, setCanUndo] = useState(false);
+  const clearUndoHistory = () => {
+    history.current = [];
+    setCanUndo(false);
+  };
+  const undo = () => {
+    if (isSubmitting) return;
+    const previous = history.current.pop();
+    if (!previous) return;
+    form.setValue("points", previous, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    setCanUndo(history.current.length > 0);
+  };
 
   const togglePoint = (point: google.maps.LatLngLiteral) => {
+    if (isSubmitting) return;
     const current = form.getValues("points");
     const exists = current.some(
       (item) => item.lat === point.lat && item.lng === point.lng,
     );
     if (!exists && current.length >= ROUTE_POINTS_MAX) return;
+    history.current.push(current.map((item) => ({ ...item })));
+    setCanUndo(true);
     const next = exists
       ? current.filter(
           (item) => item.lat !== point.lat || item.lng !== point.lng,
@@ -47,6 +67,7 @@ export function useRoutePointsForm(route: RouteCreateDraftInput) {
     if (isSubmitting || !isDirty) return;
     if (window.confirm("編集中の変更を破棄してリセットしますか？")) {
       form.reset(initial);
+      clearUndoHistory();
     }
   };
   const confirmDiscard = () =>
@@ -66,6 +87,9 @@ export function useRoutePointsForm(route: RouteCreateDraftInput) {
     points,
     isDirty,
     canSave,
+    canUndo,
+    undo,
+    clearUndoHistory,
     isSubmitting,
     togglePoint,
     reset,
