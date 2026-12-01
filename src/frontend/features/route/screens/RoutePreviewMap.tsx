@@ -12,6 +12,7 @@ import { getRoutePreviewMarkers } from "../lib/getRoutePreviewMarkers";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 
+import { RouteBackLink } from "../components/RouteBackLink";
 import RouteMenuButton from "../components/RouteMenuButton";
 
 type RoutePreviewMapProps = {
@@ -57,12 +58,18 @@ function RoutePreviewMapContent({ route }: RoutePreviewMapProps) {
         markers={markers}
         fitToRoute
         topLeft={
-          <RouteMenuButton
-            label={getRouteMenuLabel(direction?.distanceMeters, false)}
-            aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
-            aria-expanded={panelOpen}
-            onClick={() => setPanelOpen((value) => !value)}
-          />
+          <div className="flex items-center gap-2">
+            <RouteBackLink
+              href={`/routes/${route.id}`}
+              label="ルート詳細に戻る"
+            />
+            <RouteMenuButton
+              label={getRouteMenuLabel(direction?.distanceMeters, false)}
+              aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
+              aria-expanded={panelOpen}
+              onClick={() => setPanelOpen((value) => !value)}
+            />
+          </div>
         }
         warning={warningMessage}
       />

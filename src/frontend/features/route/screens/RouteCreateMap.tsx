@@ -17,6 +17,7 @@ import { useRouteCreateMapForm } from "../hooks/useRouteCreateMapForm";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMap } from "../components/RouteMap";
 
+import { RouteBackLink } from "../components/RouteBackLink";
 import RouteMenuButton from "../components/RouteMenuButton";
 
 type RouteCreateMapProps = { defaultCenter: google.maps.LatLngLiteral };
@@ -68,12 +69,19 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
         }))}
         isLoading={isLoading}
         topLeft={
-          <RouteMenuButton
-            label={getRouteMenuLabel(directions?.distanceMeters, isLoading)}
-            aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
-            aria-expanded={panelOpen}
-            onClick={() => setPanelOpen((value) => !value)}
-          />
+          <div className="flex items-center gap-2">
+            <RouteBackLink
+              href="/"
+              label="登録ルートに戻る"
+              disabled={isSaving}
+            />
+            <RouteMenuButton
+              label={getRouteMenuLabel(directions?.distanceMeters, isLoading)}
+              aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
+              aria-expanded={panelOpen}
+              onClick={() => setPanelOpen((value) => !value)}
+            />
+          </div>
         }
         topRight={
           <>

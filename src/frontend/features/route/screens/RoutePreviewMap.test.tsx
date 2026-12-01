@@ -166,8 +166,8 @@ describe("RoutePreviewMap", () => {
       screen.getByRole("region", { name: "Street Viewで下見" }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "ルート詳細に戻る" }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("link", { name: "ルート詳細に戻る" }),
+    ).toHaveAttribute("href", "/routes/1");
     expect(screen.getByText("経路線")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "スタート" })).toHaveTextContent(
       "S",

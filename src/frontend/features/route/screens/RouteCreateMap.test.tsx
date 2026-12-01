@@ -2,6 +2,8 @@ import type Link from "next/link";
 import type { ComponentPropsWithoutRef } from "react";
 import userEvent from "@testing-library/user-event";
 import {
+  act,
+  waitFor,
   fireEvent,
   cleanup,
   render,
@@ -185,6 +187,60 @@ function openDesktopPanel() {
 }
 
 describe("RouteCreateMap", () => {
+  it("左上から一覧へ戻り、未保存なら許可した場合だけ遷移する", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const user = userEvent.setup();
+    render(<RouteCreateMap defaultCenter={defaultCenter} />);
+    const back = screen.getByRole("link", { name: "登録ルートに戻る" });
+    expect(back).toHaveAttribute("href", "/");
+    await user.click(back);
+    expect(confirm).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith("/");
+    push.mockClear();
+    await user.click(screen.getByRole("button", { name: "地点を追加" }));
+    back.focus();
+    await user.keyboard("{Enter}");
+    expect(confirm).toHaveBeenCalledWith(
+      "未保存の変更があります。破棄して移動しますか？",
+    );
+    expect(push).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("status", { name: "ルートの地点数" }),
+    ).toHaveTextContent("地点 1 / 27");
+    confirm.mockReturnValue(true);
+    await user.click(back);
+    expect(push).toHaveBeenCalledWith("/");
+  });
+
+  it("保存中は左上の戻るリンクから遷移しない", async () => {
+    let finish: (() => void) | undefined;
+    createDraft.mockImplementation(
+      () =>
+        new Promise<{ id: number }>((resolve) => {
+          finish = () => resolve({ id: 42 });
+        }),
+    );
+    const user = userEvent.setup();
+    render(<RouteCreateMap defaultCenter={defaultCenter} />);
+    await user.click(screen.getByRole("button", { name: "地点を追加" }));
+    await user.click(
+      screen.getByRole("button", { name: "Street Viewを次の地点へ" }),
+    );
+    await user.click(screen.getByRole("button", { name: "地点を追加" }));
+    await user.click(screen.getByRole("button", { name: "詳細入力へ進む" }));
+    const back = screen.getByRole("link", { name: "登録ルートに戻る" });
+    expect(back).toHaveAttribute("aria-disabled", "true");
+    expect(back).toHaveAttribute("tabindex", "-1");
+    await user.click(back);
+    expect(push).not.toHaveBeenCalled();
+    await act(async () => {
+      finish?.();
+    });
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/routes/42/details"),
+    );
+  });
+
   it("空の作成画面から地点を追加し、経路を再計算して保存する", async () => {
     const user = userEvent.setup({ delay: null });
     const { rerender } = render(

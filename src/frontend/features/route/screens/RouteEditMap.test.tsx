@@ -2,6 +2,7 @@ import type Link from "next/link";
 import type { ComponentProps, ComponentPropsWithoutRef } from "react";
 import userEvent from "@testing-library/user-event";
 import {
+  act,
   fireEvent,
   cleanup,
   render,
@@ -201,6 +202,56 @@ function openDesktopPanel() {
 }
 
 describe("RouteEditMap", () => {
+  it.each(["completed", "draft"] as const)(
+    "左上の戻り先はルートの状態に対応する（%s）",
+    (status) => {
+      render(<RouteEditMap route={{ ...route, status }} />);
+      expect(
+        screen.getByRole("link", { name: "ルート詳細に戻る" }),
+      ).toHaveAttribute(
+        "href",
+        status === "draft" ? "/routes/1/details" : "/routes/1",
+      );
+    },
+  );
+
+  it("左上から戻るときも、変更を破棄するか確認する", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const user = userEvent.setup();
+    render(<RouteEditMap route={route} />);
+    await user.click(screen.getByRole("button", { name: "地点を削除" }));
+    const back = screen.getByRole("link", { name: "ルート詳細に戻る" });
+    back.focus();
+    await user.keyboard("{Enter}");
+    expect(confirm).toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    await user.click(back);
+    expect(push).toHaveBeenCalledWith("/routes/1");
+  });
+
+  it("更新中は左上の戻るリンクから遷移しない", async () => {
+    let finish: (() => void) | undefined;
+    updatePoints.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const user = userEvent.setup();
+    render(<RouteEditMap route={route} />);
+    await user.click(screen.getByRole("button", { name: "地点を削除" }));
+    await user.click(screen.getByRole("button", { name: "更新する" }));
+    const back = screen.getByRole("link", { name: "ルート詳細に戻る" });
+    expect(back).toHaveAttribute("aria-disabled", "true");
+    await user.click(back);
+    expect(push).not.toHaveBeenCalled();
+    await act(async () => {
+      finish?.();
+    });
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/routes/1"));
+  });
+
   it("取得済みの経路距離をSPメニューボタンに表示する", () => {
     setMobileViewport();
     render(<RouteEditMap route={route} />);

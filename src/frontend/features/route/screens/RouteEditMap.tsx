@@ -17,6 +17,7 @@ import type { RouterOutputs } from "~/trpc/react";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMap } from "../components/RouteMap";
 
+import { RouteBackLink } from "../components/RouteBackLink";
 import RouteMenuButton from "../components/RouteMenuButton";
 
 type RouteEditMapProps = {
@@ -61,12 +62,19 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
         isLoading={isLoading}
         fitToRoute
         topLeft={
-          <RouteMenuButton
-            label={getRouteMenuLabel(directions?.distanceMeters, isLoading)}
-            aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
-            aria-expanded={panelOpen}
-            onClick={() => setPanelOpen((value) => !value)}
-          />
+          <div className="flex items-center gap-2">
+            <RouteBackLink
+              href={`/routes/${route.id}${route.status === "draft" ? "/details" : ""}`}
+              label="ルート詳細に戻る"
+              disabled={isSaving}
+            />
+            <RouteMenuButton
+              label={getRouteMenuLabel(directions?.distanceMeters, isLoading)}
+              aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
+              aria-expanded={panelOpen}
+              onClick={() => setPanelOpen((value) => !value)}
+            />
+          </div>
         }
         topRight={
           <>
