@@ -16,7 +16,7 @@ import { useRouteCreateMapForm } from "../hooks/useRouteCreateMapForm";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMap } from "../components/RouteMap";
 import { RouteControls } from "../components/RouteControls";
-import { ROUTE_POINTS_MAX } from "~/shared/schemas";
+import { RoutePointCount } from "~/frontend/features/route-points/components/RoutePointCount";
 
 import { RouteBackLink } from "../components/RouteBackLink";
 import RouteMenuButton from "../components/RouteMenuButton";
@@ -91,22 +91,7 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
                 onClick={() => setPanelOpen((value) => !value)}
               />
             </div>
-            <div
-              role="status"
-              aria-label="ルートの地点数"
-              className="px-1 text-xs leading-4 text-foreground"
-            >
-              <p>
-                地点{" "}
-                <strong className="font-inter font-bold tabular-nums text-primary">
-                  {points.length}
-                </strong>{" "}
-                / {ROUTE_POINTS_MAX}
-              </p>
-              {points.length >= ROUTE_POINTS_MAX && (
-                <p className="mt-2">1ルート{ROUTE_POINTS_MAX}地点までです</p>
-              )}
-            </div>
+            <RoutePointCount count={points.length} />
           </div>
         }
         topRight={
