@@ -20,7 +20,11 @@ export default async function RoutePreviewPage({
   if (!parsedId.success) notFound();
   const state = await getProtectedPageState();
   if (state.status !== "ready") {
-    return <ProtectedPageFallback state={state} />;
+    return (
+      <main>
+        <ProtectedPageFallback state={state} />
+      </main>
+    );
   }
 
   const route = await api.route

@@ -61,6 +61,7 @@ afterEach(cleanup);
 describe("RouteDetailsPage", () => {
   it("URLのIDから取得したルートを、選択storeなしで表示する", async () => {
     render(await openPage("123"));
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(getById).toHaveBeenCalledWith({ id: 123 });
     expect(
       screen.getByRole("heading", { name: "朝のルート" }),
@@ -78,6 +79,7 @@ describe("RouteDetailsPage", () => {
   it("プロフィール行がない場合もルートを取得して表示する", async () => {
     getUserProfileSettings.mockResolvedValue(undefined);
     render(await openPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(getById).toHaveBeenCalledWith({ id: 1 });
     expect(
       screen.getByRole("heading", { name: "朝のルート" }),
@@ -87,6 +89,7 @@ describe("RouteDetailsPage", () => {
   it("未ログインではログイン案内をその場で表示する", async () => {
     auth.mockResolvedValue(null);
     render(await openPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "ログインが必要です" }),
     ).toBeInTheDocument();
@@ -96,6 +99,7 @@ describe("RouteDetailsPage", () => {
   it("初期プロフィール未登録なら初期設定をその場で表示する", async () => {
     getUserProfileSettings.mockResolvedValue({ profileCompletedAt: null });
     render(await openPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "初期設定" }),
     ).toBeInTheDocument();

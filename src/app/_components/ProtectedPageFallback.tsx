@@ -11,22 +11,18 @@ type ProtectedPageFallbackProps = {
 export function ProtectedPageFallback({ state }: ProtectedPageFallbackProps) {
   if (state.status === "unauthenticated") {
     return (
-      <main>
-        <PageContainer size="narrow">
-          <div className="py-10">
-            <Login />
-          </div>
-        </PageContainer>
-      </main>
+      <PageContainer size="narrow">
+        <div className="py-10">
+          <Login />
+        </div>
+      </PageContainer>
     );
   }
   return (
-    <main>
-      <PageContainer size="narrow">
-        <div className="flex min-h-screen items-center py-10">
-          <UserInitialProfile initialValues={state.initialValues} />
-        </div>
-      </PageContainer>
-    </main>
+    <PageContainer size="narrow">
+      <div className="flex min-h-screen items-center py-10">
+        <UserInitialProfile initialValues={state.initialValues} />
+      </div>
+    </PageContainer>
   );
 }

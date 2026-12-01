@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { PageLayout } from "~/app/_components/PageLayout";
+import { DefaultLayout } from "~/app/_components/DefaultLayout";
 import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
 import { UserProfileEdit } from "~/frontend/features/user/screens/UserProfileEdit";
 import { ProtectedPageFallback } from "~/app/_components/ProtectedPageFallback";
@@ -11,24 +11,22 @@ export default async function UserProfileEditPage() {
   const state = await getProtectedPageState();
   if (state.status !== "ready") {
     return (
-      <PageLayout>
+      <DefaultLayout>
         <ProtectedPageFallback state={state} />
-      </PageLayout>
+      </DefaultLayout>
     );
   }
   if (!state.user) redirect("/");
 
   return (
-    <PageLayout session={state.session}>
-      <main>
-        <PageContainer size="narrow">
-          <div className="py-6 md:py-8">
-            <UserProfileEdit
-              initialValues={getProfileFormInitialValues(state.user)}
-            />
-          </div>
-        </PageContainer>
-      </main>
-    </PageLayout>
+    <DefaultLayout session={state.session}>
+      <PageContainer size="narrow">
+        <div className="py-6 md:py-8">
+          <UserProfileEdit
+            initialValues={getProfileFormInitialValues(state.user)}
+          />
+        </div>
+      </PageContainer>
+    </DefaultLayout>
   );
 }

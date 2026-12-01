@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { PageLayout } from "~/app/_components/PageLayout";
+import { DefaultLayout } from "~/app/_components/DefaultLayout";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { getUserHomePageSettings } from "~/server/features/user/service";
@@ -28,9 +28,9 @@ export default async function HomePage() {
 
   return (
     <HydrateClient>
-      <PageLayout session={session}>
-        <main>{session?.user?.id ? <Dashboard /> : <Home />}</main>
-      </PageLayout>
+      <DefaultLayout session={session}>
+        {session?.user?.id ? <Dashboard /> : <Home />}
+      </DefaultLayout>
     </HydrateClient>
   );
 }

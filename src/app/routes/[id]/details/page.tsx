@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { notFound } from "next/navigation";
 
-import { PageLayout } from "~/app/_components/PageLayout";
+import { DefaultLayout } from "~/app/_components/DefaultLayout";
 import { routeIdParamSchema } from "~/shared/schemas";
 
 import { RouteDetailEdit } from "~/frontend/features/route/screens/RouteDetailEdit";
@@ -23,9 +23,9 @@ export default async function RouteDetailsPage({
   const state = await getProtectedPageState();
   if (state.status !== "ready") {
     return (
-      <PageLayout>
+      <DefaultLayout>
         <ProtectedPageFallback state={state} />
-      </PageLayout>
+      </DefaultLayout>
     );
   }
 
@@ -37,14 +37,12 @@ export default async function RouteDetailsPage({
     });
 
   return (
-    <PageLayout session={state.session}>
-      <main>
-        <PageContainer size="narrow">
-          <div className="py-8">
-            <RouteDetailEdit key={route.id} route={route} />
-          </div>
-        </PageContainer>
-      </main>
-    </PageLayout>
+    <DefaultLayout session={state.session}>
+      <PageContainer size="narrow">
+        <div className="py-8">
+          <RouteDetailEdit key={route.id} route={route} />
+        </div>
+      </PageContainer>
+    </DefaultLayout>
   );
 }

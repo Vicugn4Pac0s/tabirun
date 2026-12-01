@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PageLayout } from "./PageLayout";
+import { DefaultLayout } from "./DefaultLayout";
 
 const session: Session = {
   user: { id: "owner", name: "ランナー" },
@@ -15,14 +15,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("PageLayout", () => {
+describe("DefaultLayout", () => {
   it("未ログインでは共通ヘッダーにログインボタンとページ内容を表示する", () => {
     render(
-      <PageLayout session={null}>
-        <main>ページ内容</main>
-      </PageLayout>,
+      <DefaultLayout session={null}>
+        <p>ページ内容</p>
+      </DefaultLayout>,
     );
     expect(screen.getAllByRole("banner")).toHaveLength(1);
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(screen.getByRole("main").contains(screen.getByRole("banner"))).toBe(
+      false,
+    );
     expect(
       screen.getByRole("link", { name: "TABIRUN トップ" }),
     ).toHaveAttribute("href", "/");
@@ -38,9 +42,9 @@ describe("PageLayout", () => {
   it("ログイン済みならユーザーメニューからプロフィールへ進める", async () => {
     const user = userEvent.setup();
     render(
-      <PageLayout session={session}>
-        <main>ページ内容</main>
-      </PageLayout>,
+      <DefaultLayout session={session}>
+        <p>ページ内容</p>
+      </DefaultLayout>,
     );
     expect(
       screen.queryByRole("button", { name: "ログイン" }),
@@ -57,9 +61,9 @@ describe("PageLayout", () => {
     );
     vi.stubGlobal("fetch", fetchSession);
     render(
-      <PageLayout>
-        <main>エラーの案内</main>
-      </PageLayout>,
+      <DefaultLayout>
+        <p>エラーの案内</p>
+      </DefaultLayout>,
     );
     expect(
       await screen.findByRole("button", { name: "ユーザーメニュー" }),

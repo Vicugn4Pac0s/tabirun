@@ -57,6 +57,7 @@ afterEach(cleanup);
 describe("UserProfileEditPage", () => {
   it("ログインユーザーのプロフィールを取得して初期値として渡す", async () => {
     render(await UserProfileEditPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "プロフィールを編集" }),
     ).toBeInTheDocument();
@@ -88,6 +89,7 @@ describe("UserProfileEditPage", () => {
       weight: null,
     });
     render(await UserProfileEditPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screenProps).toHaveBeenCalledWith({
       initialValues: {
         birthDate: undefined,
@@ -106,6 +108,7 @@ describe("UserProfileEditPage", () => {
         gender: "invalid",
       });
       render(await UserProfileEditPage());
+      expect(screen.getAllByRole("main")).toHaveLength(1);
       const formProps = profileCompletedAt ? screenProps : initialScreenProps;
       expect(formProps).toHaveBeenCalledWith({
         initialValues: {
@@ -121,6 +124,7 @@ describe("UserProfileEditPage", () => {
   it("未ログインならログイン案内を表示し、取得しない", async () => {
     auth.mockResolvedValue(null);
     render(await UserProfileEditPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "ログインが必要です" }),
     ).toBeInTheDocument();
@@ -133,6 +137,7 @@ describe("UserProfileEditPage", () => {
   it("プロフィール未完了なら初回設定を表示する", async () => {
     getUserProfileSettings.mockResolvedValue({ profileCompletedAt: null });
     render(await UserProfileEditPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "初期設定" }),
     ).toBeInTheDocument();

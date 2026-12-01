@@ -7,7 +7,11 @@ import { getProtectedPageState } from "~/server/auth/getProtectedPageState";
 export default async function RouteCreatePage() {
   const state = await getProtectedPageState();
   if (state.status !== "ready") {
-    return <ProtectedPageFallback state={state} />;
+    return (
+      <main>
+        <ProtectedPageFallback state={state} />
+      </main>
+    );
   }
 
   return (

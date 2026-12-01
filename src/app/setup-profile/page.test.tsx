@@ -36,6 +36,7 @@ describe("SetupProfilePage", () => {
   it("未ログインなら現在のページでログインを案内する", async () => {
     auth.mockResolvedValue(null);
     render(await SetupProfilePage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "ログインが必要です" }),
     ).toBeInTheDocument();
@@ -43,6 +44,7 @@ describe("SetupProfilePage", () => {
   });
   it("未設定なら初回設定を表示する", async () => {
     render(await SetupProfilePage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "初期設定" }),
     ).toBeInTheDocument();
@@ -60,6 +62,7 @@ describe("SetupProfilePage", () => {
       gender: "invalid",
     });
     render(await SetupProfilePage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "初期設定" }),
     ).toBeInTheDocument();

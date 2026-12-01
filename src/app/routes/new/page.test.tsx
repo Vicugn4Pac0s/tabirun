@@ -41,6 +41,7 @@ afterEach(cleanup);
 describe("RouteCreatePage", () => {
   it("既定の大阪の位置で作成画面を開く", async () => {
     render(await RouteCreatePage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "ルートを作成" }),
     ).toBeInTheDocument();
@@ -51,6 +52,7 @@ describe("RouteCreatePage", () => {
   it("ユーザー情報がない場合も既定位置を使う", async () => {
     getUserProfileSettings.mockResolvedValue(undefined);
     render(await RouteCreatePage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screenProps).toHaveBeenCalledWith({
       defaultCenter: GOOGLE_MAP_DEFAULT_CENTER,
     });
@@ -58,6 +60,7 @@ describe("RouteCreatePage", () => {
   it("未ログインではログイン案内をその場で表示する", async () => {
     auth.mockResolvedValue(null);
     render(await RouteCreatePage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "ログインが必要です" }),
     ).toBeInTheDocument();
@@ -66,6 +69,7 @@ describe("RouteCreatePage", () => {
   it("プロフィール未登録では初期設定を表示する", async () => {
     getUserProfileSettings.mockResolvedValue({ profileCompletedAt: null });
     render(await RouteCreatePage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "初期設定" }),
     ).toBeInTheDocument();

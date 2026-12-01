@@ -18,7 +18,11 @@ export default async function RouteEditPage({ params }: RouteEditPageProps) {
   if (!parsedId.success) notFound();
   const state = await getProtectedPageState();
   if (state.status !== "ready") {
-    return <ProtectedPageFallback state={state} />;
+    return (
+      <main>
+        <ProtectedPageFallback state={state} />
+      </main>
+    );
   }
 
   const route = await api.route
