@@ -16,6 +16,7 @@ import type { RouterOutputs } from "~/trpc/react";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMap } from "../components/RouteMap";
 import { RouteControls } from "../components/RouteControls";
+import SubActionButton from "~/frontend/features/route-points/components/SubActionButton";
 import { RoutePointCount } from "~/frontend/features/route-points/components/RoutePointCount";
 
 import { RouteBackLink } from "../components/RouteBackLink";
@@ -30,14 +31,20 @@ type RouteEditMapProps = {
 
 function RouteEditMapContent({ route }: RouteEditMapProps) {
   const {
-    pointsForm,
+    points,
+    isDirty,
+    canSave,
+    canUndo,
+    undo,
+    reset,
+    confirmDiscard,
     isSaving,
+    save,
     setSelectedPoint,
-    pointAction,
-    undoAction,
-    saveAction,
+    isSelectedPointRegistered,
+    canTogglePoint,
+    toggleSelectedPoint,
   } = useRouteEditMapForm(route);
-  const { points, confirmDiscard } = pointsForm;
   const { polylinePath, directions, isLoading, warningMessage } =
     useRouteDirection(route, points);
   const { pace, setPace, weightKg } = useRunEstimateInputs();
@@ -101,19 +108,34 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
                 ルート詳細に戻る
               </GuardedLink>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!pointsForm.isDirty || isSaving}
-              onSelect={pointsForm.reset}
-            >
+            <DropdownMenuItem disabled={!isDirty || isSaving} onSelect={reset}>
               リセット
             </DropdownMenuItem>
           </ActionsDropdownMenu>
         }
         bottomContent={
           <RouteControls
-            pointAction={pointAction}
-            undoAction={undoAction}
-            saveAction={saveAction}
+            pointType={isSelectedPointRegistered ? "delete" : "add"}
+            canTogglePoint={canTogglePoint}
+            onTogglePoint={toggleSelectedPoint}
+            leftButton={
+              <SubActionButton
+                type="undo"
+                label="1つ戻す"
+                disabled={!canUndo || isSaving}
+                onClick={undo}
+              />
+            }
+            rightButton={
+              <SubActionButton
+                type="save"
+                label={isSaving ? "更新中..." : "更新する"}
+                disabled={!canSave || isSaving}
+                onClick={() => {
+                  void save();
+                }}
+              />
+            }
           />
         }
       />

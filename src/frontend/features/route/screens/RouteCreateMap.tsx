@@ -16,6 +16,7 @@ import { useRouteCreateMapForm } from "../hooks/useRouteCreateMapForm";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMap } from "../components/RouteMap";
 import { RouteControls } from "../components/RouteControls";
+import SubActionButton from "~/frontend/features/route-points/components/SubActionButton";
 import { RoutePointCount } from "~/frontend/features/route-points/components/RoutePointCount";
 
 import { RouteBackLink } from "../components/RouteBackLink";
@@ -25,14 +26,20 @@ type RouteCreateMapProps = { defaultCenter: google.maps.LatLngLiteral };
 
 function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
   const {
-    pointsForm,
+    points,
+    isDirty,
+    canSave,
+    canUndo,
+    undo,
+    reset,
+    confirmDiscard,
     isSaving,
+    save,
     setSelectedPoint,
-    pointAction,
-    undoAction,
-    saveAction,
+    isSelectedPointRegistered,
+    canTogglePoint,
+    toggleSelectedPoint,
   } = useRouteCreateMapForm();
-  const { points, confirmDiscard } = pointsForm;
   const { polylinePath, directions, isLoading, error } = useRoutePolylinePath(
     points,
     { canUseDirections: true },
@@ -112,19 +119,34 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
             <DropdownMenuItem asChild>
               <GuardedLink href={"/"}>ホームへ戻る</GuardedLink>
             </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!pointsForm.isDirty || isSaving}
-              onSelect={pointsForm.reset}
-            >
+            <DropdownMenuItem disabled={!isDirty || isSaving} onSelect={reset}>
               リセット
             </DropdownMenuItem>
           </ActionsDropdownMenu>
         }
         bottomContent={
           <RouteControls
-            pointAction={pointAction}
-            undoAction={undoAction}
-            saveAction={saveAction}
+            pointType={isSelectedPointRegistered ? "delete" : "add"}
+            canTogglePoint={canTogglePoint}
+            onTogglePoint={toggleSelectedPoint}
+            leftButton={
+              <SubActionButton
+                type="undo"
+                label="1つ戻す"
+                disabled={!canUndo || isSaving}
+                onClick={undo}
+              />
+            }
+            rightButton={
+              <SubActionButton
+                type="save"
+                label={isSaving ? "保存中..." : "詳細入力へ"}
+                disabled={!canSave || isSaving}
+                onClick={() => {
+                  void save();
+                }}
+              />
+            }
           />
         }
       />

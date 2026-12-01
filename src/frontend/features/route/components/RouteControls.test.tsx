@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import SubActionButton from "~/frontend/features/route-points/components/SubActionButton";
 import { RouteControls } from "./RouteControls";
 
 afterEach(cleanup);
@@ -15,9 +16,25 @@ describe("RouteControls", () => {
       const user = userEvent.setup();
       render(
         <RouteControls
-          pointAction={{ type, disabled: false, onClick: onPoint }}
-          undoAction={{ disabled: false, onClick: onUndo }}
-          saveAction={{ label: "詳細入力へ", disabled: false, onClick: onSave }}
+          pointType={type}
+          canTogglePoint={true}
+          onTogglePoint={onPoint}
+          leftButton={
+            <SubActionButton
+              type="undo"
+              label="1つ戻す"
+              disabled={false}
+              onClick={onUndo}
+            />
+          }
+          rightButton={
+            <SubActionButton
+              type="save"
+              label="詳細入力へ"
+              disabled={false}
+              onClick={onSave}
+            />
+          }
         />,
       );
       expect(screen.getAllByRole("button")).toHaveLength(3);
@@ -43,9 +60,25 @@ describe("RouteControls", () => {
       <>
         <input aria-label="ルート名" />
         <RouteControls
-          pointAction={{ type: "add", disabled: false, onClick: onPoint }}
-          undoAction={{ disabled: false, onClick: onUndo }}
-          saveAction={{ label: "更新する", disabled: false, onClick: onSave }}
+          pointType="add"
+          canTogglePoint={true}
+          onTogglePoint={onPoint}
+          leftButton={
+            <SubActionButton
+              type="undo"
+              label="1つ戻す"
+              disabled={false}
+              onClick={onUndo}
+            />
+          }
+          rightButton={
+            <SubActionButton
+              type="save"
+              label="更新する"
+              disabled={false}
+              onClick={onSave}
+            />
+          }
         />
       </>,
     );
@@ -69,9 +102,25 @@ describe("RouteControls", () => {
     const user = userEvent.setup();
     render(
       <RouteControls
-        pointAction={{ type: "add", disabled: true, onClick: onPoint }}
-        undoAction={{ disabled: true, onClick: onUndo }}
-        saveAction={{ label: "保存中...", disabled: true, onClick: onSave }}
+        pointType="add"
+        canTogglePoint={false}
+        onTogglePoint={onPoint}
+        leftButton={
+          <SubActionButton
+            type="undo"
+            label="1つ戻す"
+            disabled={true}
+            onClick={onUndo}
+          />
+        }
+        rightButton={
+          <SubActionButton
+            type="save"
+            label="保存中..."
+            disabled={true}
+            onClick={onSave}
+          />
+        }
       />,
     );
     for (const button of screen.getAllByRole("button")) {

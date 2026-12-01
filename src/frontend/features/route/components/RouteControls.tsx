@@ -1,27 +1,26 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useEnterKey } from "~/frontend/hooks/shared/useEnterKey";
 import MainActionButton from "~/frontend/features/route-points/components/MainActionButton";
-import SubActionButton from "~/frontend/features/route-points/components/SubActionButton";
-
-export type RouteControlAction = {
-  disabled: boolean;
-  onClick: () => void;
-};
 
 type RouteControlsProps = {
-  pointAction: RouteControlAction & { type: "add" | "delete" };
-  undoAction: RouteControlAction;
-  saveAction: RouteControlAction & { label: string };
+  pointType: "add" | "delete";
+  canTogglePoint: boolean;
+  onTogglePoint: () => void;
+  leftButton: ReactNode;
+  rightButton: ReactNode;
 };
 
-/** 地点の追加・削除、Undo、保存を配置する。地点操作が可能な場合はEnterにも対応する。 */
+/** 中央の地点操作と左右のUIを配置する。地点操作が可能な場合はEnterにも対応する。 */
 export function RouteControls({
-  pointAction,
-  undoAction,
-  saveAction,
+  pointType,
+  canTogglePoint,
+  onTogglePoint,
+  leftButton,
+  rightButton,
 }: RouteControlsProps) {
-  useEnterKey(pointAction.onClick, { enabled: !pointAction.disabled });
+  useEnterKey(onTogglePoint, { enabled: canTogglePoint });
 
   return (
     <div
@@ -31,15 +30,15 @@ export function RouteControls({
         if (event.key === "Enter") event.stopPropagation();
       }}
     >
-      <div className="min-w-0">
-        <SubActionButton type="undo" label="1つ戻す" {...undoAction} />
-      </div>
+      <div className="min-w-0">{leftButton}</div>
       <div className="relative -top-2 z-10">
-        <MainActionButton {...pointAction} />
+        <MainActionButton
+          type={pointType}
+          disabled={!canTogglePoint}
+          onClick={onTogglePoint}
+        />
       </div>
-      <div className="min-w-0">
-        <SubActionButton type="save" {...saveAction} />
-      </div>
+      <div className="min-w-0">{rightButton}</div>
     </div>
   );
 }

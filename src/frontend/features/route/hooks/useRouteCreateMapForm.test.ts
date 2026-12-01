@@ -31,40 +31,40 @@ afterEach(() => {
 describe("useRouteCreateMapForm", () => {
   it("未選択では追加を無効にし、選択・追加・Undoに応じて操作状態を更新する", async () => {
     const { result } = renderHook(() => useRouteCreateMapForm());
-    expect(result.current.pointAction.disabled).toBe(true);
-    expect(result.current.undoAction.disabled).toBe(true);
-    expect(result.current.saveAction.disabled).toBe(true);
+    expect(result.current.canTogglePoint).toBe(false);
+    expect(result.current.canUndo).toBe(false);
+    expect(result.current.canSave).toBe(false);
     await act(async () => {
       result.current.setSelectedPoint(first);
     });
-    expect(result.current.pointAction.type).toBe("add");
-    expect(result.current.pointAction.disabled).toBe(false);
+    expect(result.current.isSelectedPointRegistered).toBe(false);
+    expect(result.current.canTogglePoint).toBe(true);
     await act(async () => {
-      result.current.pointAction.onClick();
+      result.current.toggleSelectedPoint();
     });
-    expect(result.current.pointsForm.points).toEqual([first]);
-    expect(result.current.pointAction.type).toBe("delete");
-    expect(result.current.undoAction.disabled).toBe(false);
-    expect(result.current.saveAction.disabled).toBe(true);
+    expect(result.current.points).toEqual([first]);
+    expect(result.current.isSelectedPointRegistered).toBe(true);
+    expect(result.current.canUndo).toBe(true);
+    expect(result.current.canSave).toBe(false);
     await act(async () => {
-      result.current.undoAction.onClick();
+      result.current.undo();
     });
-    expect(result.current.pointsForm.points).toEqual([]);
-    expect(result.current.pointAction.type).toBe("add");
-    expect(result.current.undoAction.disabled).toBe(true);
+    expect(result.current.points).toEqual([]);
+    expect(result.current.isSelectedPointRegistered).toBe(false);
+    expect(result.current.canUndo).toBe(false);
   });
 
   it("0地点から始め、2地点で下書きを保存して詳細入力に進む", async () => {
     const { result } = renderHook(() => useRouteCreateMapForm());
-    expect(result.current.pointsForm.points).toEqual([]);
+    expect(result.current.points).toEqual([]);
     await act(() => result.current.save());
     expect(createDraft).not.toHaveBeenCalled();
     act(() => {
-      result.current.pointsForm.togglePoint(first);
+      result.current.togglePoint(first);
     });
-    expect(result.current.pointsForm.canSave).toBe(false);
-    act(() => result.current.pointsForm.togglePoint(second));
-    await waitFor(() => expect(result.current.pointsForm.canSave).toBe(true));
+    expect(result.current.canSave).toBe(false);
+    act(() => result.current.togglePoint(second));
+    await waitFor(() => expect(result.current.canSave).toBe(true));
     await act(() => result.current.save());
     expect(createDraft).toHaveBeenCalledWith({
       points: [first, second],
@@ -76,14 +76,14 @@ describe("useRouteCreateMapForm", () => {
     createDraft.mockRejectedValueOnce(new Error("failed"));
     const { result } = renderHook(() => useRouteCreateMapForm());
     act(() => {
-      result.current.pointsForm.togglePoint(first);
-      result.current.pointsForm.togglePoint(second);
+      result.current.togglePoint(first);
+      result.current.togglePoint(second);
     });
-    await waitFor(() => expect(result.current.pointsForm.canSave).toBe(true));
+    await waitFor(() => expect(result.current.canSave).toBe(true));
     await act(() => result.current.save());
     expect(errorToast).toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
-    expect(result.current.pointsForm.points).toEqual([first, second]);
+    expect(result.current.points).toEqual([first, second]);
     await act(() => result.current.save());
     expect(replace).toHaveBeenCalledWith("/routes/42/details");
   });
@@ -98,37 +98,31 @@ describe("useRouteCreateMapForm", () => {
     );
     const { result, rerender } = renderHook(() => useRouteCreateMapForm());
     act(() => {
-      result.current.pointsForm.togglePoint(first);
-      result.current.pointsForm.togglePoint(second);
+      result.current.togglePoint(first);
+      result.current.togglePoint(second);
     });
-    await waitFor(() => expect(result.current.pointsForm.canSave).toBe(true));
+    await waitFor(() => expect(result.current.canSave).toBe(true));
     let pending: Promise<void> | undefined;
     act(() => {
       pending = result.current.save();
       void result.current.save();
     });
     await waitFor(() => expect(createDraft).toHaveBeenCalledOnce());
-    await waitFor(() =>
-      expect(result.current.pointsForm.isSubmitting).toBe(true),
-    );
+    await waitFor(() => expect(result.current.isSaving).toBe(true));
     expect(result.current.isSaving).toBe(true);
-    expect(result.current.pointAction.disabled).toBe(true);
-    expect(result.current.undoAction.disabled).toBe(true);
-    expect(result.current.saveAction.disabled).toBe(true);
-    act(() => result.current.pointsForm.reset());
+    expect(result.current.canTogglePoint).toBe(false);
+    act(() => result.current.reset());
     expect(confirm).not.toHaveBeenCalled();
     await act(async () => {
       finish?.();
       await pending;
     });
-    expect(result.current.pointsForm.isSubmitting).toBe(false);
+    expect(result.current.isSaving).toBe(false);
     expect(result.current.isSaving).toBe(false);
     status.isCreating = true;
     rerender();
     expect(result.current.isSaving).toBe(true);
-    expect(result.current.pointAction.disabled).toBe(true);
-    expect(result.current.undoAction.disabled).toBe(true);
-    expect(result.current.saveAction.disabled).toBe(true);
+    expect(result.current.canTogglePoint).toBe(false);
     await act(() => result.current.save());
     expect(createDraft).toHaveBeenCalledOnce();
   });
@@ -136,13 +130,13 @@ describe("useRouteCreateMapForm", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const { result } = renderHook(() => useRouteCreateMapForm());
     act(() => {
-      result.current.pointsForm.togglePoint(first);
+      result.current.togglePoint(first);
     });
-    expect(result.current.pointsForm.confirmDiscard()).toBe(false);
-    act(() => result.current.pointsForm.reset());
+    expect(result.current.confirmDiscard()).toBe(false);
+    act(() => result.current.reset());
     confirm.mockReturnValue(true);
-    act(() => result.current.pointsForm.reset());
-    expect(result.current.pointsForm.points).toEqual([]);
-    expect(result.current.pointsForm.isDirty).toBe(false);
+    act(() => result.current.reset());
+    expect(result.current.points).toEqual([]);
+    expect(result.current.isDirty).toBe(false);
   });
 });

@@ -56,32 +56,27 @@ export function useRouteEditMapForm(
     (point) =>
       point.lat === selectedPoint?.lat && point.lng === selectedPoint?.lng,
   );
-  const pointType: "add" | "delete" = isRegisteredPoint ? "delete" : "add";
+  const canTogglePoint =
+    !isSaving &&
+    selectedPoint !== null &&
+    (isRegisteredPoint || pointsForm.points.length < ROUTE_POINTS_MAX);
+  const toggleSelectedPoint = () => {
+    if (canTogglePoint && selectedPoint) pointsForm.togglePoint(selectedPoint);
+  };
   return {
-    pointsForm,
+    points: pointsForm.points,
+    isDirty: pointsForm.isDirty,
+    canSave: pointsForm.canSave,
+    canUndo: pointsForm.canUndo,
+    togglePoint: pointsForm.togglePoint,
+    undo: pointsForm.undo,
+    reset: pointsForm.reset,
+    confirmDiscard: pointsForm.confirmDiscard,
     isSaving,
     save,
     setSelectedPoint,
-    pointAction: {
-      type: pointType,
-      disabled:
-        isSaving ||
-        !selectedPoint ||
-        (!isRegisteredPoint && pointsForm.points.length >= ROUTE_POINTS_MAX),
-      onClick: () => {
-        if (selectedPoint && !isSaving) pointsForm.togglePoint(selectedPoint);
-      },
-    },
-    undoAction: {
-      disabled: !pointsForm.canUndo || isSaving,
-      onClick: pointsForm.undo,
-    },
-    saveAction: {
-      label: isSaving ? "更新中..." : "更新する",
-      disabled: !pointsForm.canSave || isSaving,
-      onClick: () => {
-        void save();
-      },
-    },
+    isSelectedPointRegistered: isRegisteredPoint,
+    canTogglePoint,
+    toggleSelectedPoint,
   };
 }
