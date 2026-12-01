@@ -69,7 +69,9 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
         }))}
         isLoading={isLoading}
         fitToRoute
-        topLeft={
+        warning={warningMessage}
+        onSelectedPointChange={setSelectedPoint}
+        topLeftContent={
           <div className="flex flex-col items-start gap-2">
             <div className="flex items-center gap-2">
               <RouteBackLink
@@ -87,7 +89,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
             <RoutePointCount count={points.length} />
           </div>
         }
-        topRight={
+        topRightContent={
           <ActionsDropdownMenu
             aria-label="ルート操作を開く"
             disabled={isSaving}
@@ -107,9 +109,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
             </DropdownMenuItem>
           </ActionsDropdownMenu>
         }
-        warning={warningMessage}
-        onSelectedPointChange={setSelectedPoint}
-        bottomControls={
+        bottomContent={
           <RouteControls
             pointAction={pointAction}
             undoAction={undoAction}

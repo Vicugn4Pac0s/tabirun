@@ -47,8 +47,8 @@ describe("RouteMap", () => {
         initialCenter={initialCenter}
         path={null}
         markers={markers}
-        topLeft={<button>距離</button>}
-        topRight={<button>上部操作</button>}
+        topLeftContent={<button>距離</button>}
+        topRightContent={<button>上部操作</button>}
         warning="経路取得の警告"
         onSelectedPointChange={onSelectedPointChange}
       />,
@@ -78,7 +78,7 @@ describe("RouteMap", () => {
         initialCenter={initialCenter}
         path={null}
         markers={markers}
-        bottomControls={<button onClick={onSave}>詳細入力へ</button>}
+        bottomContent={<button onClick={onSave}>詳細入力へ</button>}
       />,
     );
     await user.click(screen.getByRole("button", { name: "詳細入力へ" }));
@@ -94,7 +94,7 @@ describe("RouteMap", () => {
           initialCenter={initialCenter}
           path={null}
           markers={markers}
-          topRight={<button>操作</button>}
+          topRightContent={<button>操作</button>}
         />,
       );
       fireEvent.keyDown(screen.getByRole("button", { name: "操作" }), {

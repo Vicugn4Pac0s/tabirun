@@ -76,7 +76,9 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
           title: `地点 ${index + 1}`,
         }))}
         isLoading={isLoading}
-        topLeft={
+        warning={warningMessage}
+        onSelectedPointChange={setSelectedPoint}
+        topLeftContent={
           <div className="flex flex-col items-start gap-2">
             <div className="flex items-center gap-2">
               <RouteBackLink
@@ -94,7 +96,7 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
             <RoutePointCount count={points.length} />
           </div>
         }
-        topRight={
+        topRightContent={
           <ActionsDropdownMenu
             aria-label="ルート操作を開く"
             disabled={isSaving}
@@ -118,9 +120,7 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
             </DropdownMenuItem>
           </ActionsDropdownMenu>
         }
-        warning={warningMessage}
-        onSelectedPointChange={setSelectedPoint}
-        bottomControls={
+        bottomContent={
           <RouteControls
             pointAction={pointAction}
             undoAction={undoAction}

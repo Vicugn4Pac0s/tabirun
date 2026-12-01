@@ -11,11 +11,11 @@ type RouteMapProps = {
   markers: RouteMapMarker[];
   isLoading?: boolean;
   fitToRoute?: boolean;
-  topLeft?: ReactNode;
-  topRight?: ReactNode;
   warning?: string | null;
-  bottomControls?: ReactNode;
   onSelectedPointChange?: (point: google.maps.LatLngLiteral) => void;
+  topLeftContent?: ReactNode;
+  topRightContent?: ReactNode;
+  bottomContent?: ReactNode;
 };
 
 /**
@@ -28,11 +28,11 @@ export function RouteMap({
   markers,
   isLoading = false,
   fitToRoute = false,
-  topLeft,
-  topRight,
   warning,
-  bottomControls,
   onSelectedPointChange,
+  topLeftContent,
+  topRightContent,
+  bottomContent,
 }: RouteMapProps) {
   return (
     <RouteMapView
@@ -52,10 +52,12 @@ export function RouteMap({
         }}
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
-          {topLeft && <div className="pointer-events-auto">{topLeft}</div>}
-          {topRight && (
+          {topLeftContent && (
+            <div className="pointer-events-auto">{topLeftContent}</div>
+          )}
+          {topRightContent && (
             <div className="pointer-events-auto ml-auto flex flex-wrap justify-end gap-2">
-              {topRight}
+              {topRightContent}
             </div>
           )}
         </div>
@@ -65,9 +67,9 @@ export function RouteMap({
           </div>
         )}
       </div>
-      {bottomControls && (
+      {bottomContent && (
         <div className="absolute inset-x-3 bottom-4 z-10 flex justify-center md:inset-x-6 md:bottom-6">
-          {bottomControls}
+          {bottomContent}
         </div>
       )}
     </RouteMapView>

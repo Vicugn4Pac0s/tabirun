@@ -57,7 +57,8 @@ function RoutePreviewMapContent({ route }: RoutePreviewMapProps) {
         path={direction?.path ?? null}
         markers={markers}
         fitToRoute
-        topLeft={
+        warning={warningMessage}
+        topLeftContent={
           <div className="flex items-center gap-2">
             <RouteBackLink
               href={`/routes/${route.id}`}
@@ -71,7 +72,6 @@ function RoutePreviewMapContent({ route }: RoutePreviewMapProps) {
             />
           </div>
         }
-        warning={warningMessage}
       />
     </RouteMapLayout>
   );
