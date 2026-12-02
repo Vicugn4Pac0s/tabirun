@@ -20,7 +20,7 @@
 - `src/frontend/components/app-ui` の部品は tRPC・feature・業務文言を持たない（例: `WarningBanner`, `StatValue`, `Selectbox`）。
 - フォームは react-hook-form + `zodResolver(shared/schemas の schema)`。フォーム値には `shared/schemas` で `z.infer` から定義した型を使う（例: `UserProfileUpdateInput`）。
   - `useForm` と送信処理は画面hookが持ち、フォームcomponentは渡されたformでフィールドを描画する（例: `useUserInitialProfile` → `InitialProfileForm`、`useUserProfileEdit` → `UserProfileEditForm`）。
-  - dirty 管理・離脱確認・地点操作を伴うルートでは `useRoutePointsForm` がformと編集状態を持つ。
+  - dirty 管理・地点選択・離脱確認・地点操作を伴うルートでは `useRoutePointEditor` がformと編集状態を持つ。
   - 送信ボタンは送信中に無効化する。ルートでは保存可否も含めて `disabled={!canSave || isSubmitting}` とし、ラベルは pending 中に「〜中...」へ切替。
 - 入力のラベルとエラーは `FormField` を使い、子の入力に渡された属性を展開する。`aria-invalid` + `aria-describedby` + `role="alert"` を接続し、エラー色は **`text-destructive`**。表示タイミングの判断は呼出側に残す（例: `RouteDetailEdit`）。共通 `FieldError` 部品は作らない。
 - 状態表示はテキスト + ARIA: 読み込み中 `<p role="status">…読み込み中...</p>`、エラー `<p role="alert" className="text-destructive">`、空状態は説明 + 次の行動へのボタン（例: `Dashboard.tsx` のルート一覧）。地図上は `LoadingOverlay`。
@@ -57,7 +57,7 @@
 - feature内の複数ファイルで使う定数は `features/<feature>/constants.ts` に置く。ファイル内だけで使う定数はそのファイルに置く（例: `RunMetricsPanel` の `DEFAULT_WEIGHT_KG`）。
 - アプリ共通の定数・設定は `frontend/config.ts` に置く（例: 地図の初期位置・ズーム）。featureに閉じない共通型は `frontend/types/` に置く（例: 汎用の `frontend/lib/running.ts` からも使う、共有schemaから推論した `Pace`）。入力制約とその推論型は引き続き `shared/schemas` に置く。
 - `components/ui` だけは shadcn 生成の kebab-case（例: `dropdown-menu.tsx`）。
-- hook ファイルは `useXxx.ts`。query は `useXxxQuery`、画面ロジック hook は `use<Feature><Action>`（例: `useRouteCreateMap`, `useRoutePointsForm`）。
+- hook ファイルは `useXxx.ts`。query は `useXxxQuery`、画面ロジック hook は `use<Feature><Action>`（例: `useRouteCreateMap`, `useRoutePointEditor`）。
 - lib: 1関数1ファイル、`camelCase` の動詞始まり（`getRouteMenuLabel.ts`）。汎用の計算群は1ファイルにまとめてよい（`frontend/lib/running.ts`）。
 - feature の型は `features/<feature>/types.ts`、Context は `features/<feature>/providers/XxxProvider.tsx`（例: `GoogleMapProvider`、`useGoogleMap` を同ファイルから export）。
 - feature非依存の共通Contextと関連部品は `frontend/providers/` に置く（例: `NavigationGuardProvider`、`GuardedLink`）。feature間の依存方向と同階層の許容する依存は `AGENTS.md` に従い、循環や逆方向の依存を作らない。

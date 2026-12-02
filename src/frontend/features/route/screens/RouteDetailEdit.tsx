@@ -9,7 +9,7 @@ import { PrimaryButton } from "~/frontend/components/app-ui/PrimaryButton";
 import { Button } from "~/frontend/components/ui/button";
 import { Input } from "~/frontend/components/ui/input";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
-import { useRouteDetailEditForm } from "../hooks/useRouteDetailEditForm";
+import { useRouteDetailEdit } from "../hooks/useRouteDetailEdit";
 
 type RouteDetailEditProps = {
   route: Pick<
@@ -21,7 +21,7 @@ type RouteDetailEditProps = {
 /** ルート名の入力を表示する。下書きは完了、完了済みは名前だけを保存する。 */
 export function RouteDetailEdit({ route }: RouteDetailEditProps) {
   const { form, save, editMap, isSaving, canSave, confirmNavigation } =
-    useRouteDetailEditForm(route);
+    useRouteDetailEdit(route);
   const { errors, touchedFields, isSubmitted } = form.formState;
   const titleError =
     touchedFields.title || isSubmitted ? errors.title?.message : undefined;

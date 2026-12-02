@@ -8,11 +8,11 @@ import { DropdownMenuItem } from "~/frontend/components/ui/dropdown-menu";
 import { getRouteMenuLabel } from "../lib/getRouteMenuLabel";
 import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunMetricsPanel";
 import { useRunEstimateInputs } from "~/frontend/features/run-metrics/hooks/useRunEstimateInputs";
-import { useRouteDirection } from "../hooks/useRouteDirection";
+import { useRouteEditDirection } from "../hooks/useRouteEditDirection";
 
 import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
-import { useRouteEditMapForm } from "../hooks/useRouteEditMapForm";
+import { useRouteEditMap } from "../hooks/useRouteEditMap";
 import type { RouterOutputs } from "~/trpc/react";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
@@ -36,6 +36,7 @@ type RouteEditMapProps = {
 };
 
 function RouteEditMapContent({ route }: RouteEditMapProps) {
+  const { editor, save, isSaving } = useRouteEditMap(route);
   const {
     points,
     isDirty,
@@ -44,15 +45,13 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
     undo,
     reset,
     confirmDiscard,
-    isSaving,
-    save,
     setSelectedPoint,
     isSelectedPointRegistered,
     canTogglePoint,
     toggleSelectedPoint,
-  } = useRouteEditMapForm(route);
+  } = editor;
   const { polylinePath, directions, isLoading, warningMessage } =
-    useRouteDirection(route, points);
+    useRouteEditDirection(route, points);
   const { pace, setPace, weightKg } = useRunEstimateInputs();
   const [panelOpen, setPanelOpen] = useState(false);
   const moveToPoint = useMoveStreetView({ onError: toast.error });

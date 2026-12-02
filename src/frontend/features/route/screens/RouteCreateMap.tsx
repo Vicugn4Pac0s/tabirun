@@ -13,7 +13,7 @@ import { useRoutePolylinePath } from "~/frontend/features/googlemap/hooks/useRou
 
 import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
-import { useRouteCreateMapForm } from "../hooks/useRouteCreateMapForm";
+import { useRouteCreateMap } from "../hooks/useRouteCreateMap";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
 import { RouteStreetViewMarker } from "../components/RouteStreetViewMarker";
@@ -31,6 +31,7 @@ import RouteMenuButton from "../components/RouteMenuButton";
 type RouteCreateMapProps = { defaultCenter: google.maps.LatLngLiteral };
 
 function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
+  const { editor, save, isSaving } = useRouteCreateMap();
   const {
     points,
     isDirty,
@@ -39,13 +40,11 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
     undo,
     reset,
     confirmDiscard,
-    isSaving,
-    save,
     setSelectedPoint,
     isSelectedPointRegistered,
     canTogglePoint,
     toggleSelectedPoint,
-  } = useRouteCreateMapForm();
+  } = editor;
   const { polylinePath, directions, isLoading, error } = useRoutePolylinePath(
     points,
     { canUseDirections: true },
