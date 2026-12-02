@@ -50,7 +50,7 @@ describe("RouteDetail", () => {
     expect(
       screen.getByRole("link", { name: "Street Viewで道を見る" }),
     ).toHaveAttribute("href", "/routes/1/preview");
-    expect(screen.getByRole("link", { name: "地図を編集" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "ルートを編集" })).toHaveAttribute(
       "href",
       "/routes/1/edit",
     );
@@ -120,7 +120,11 @@ describe("RouteDetail", () => {
     deletionStatus.isDeleting = true;
     rerender(<RouteDetail route={route} />);
     expect(screen.getByRole("button", { name: "削除中..." })).toBeDisabled();
-    for (const name of ["地図を編集", "詳細を編集", "Street Viewで道を見る"]) {
+    for (const name of [
+      "ルートを編集",
+      "詳細を編集",
+      "Street Viewで道を見る",
+    ]) {
       const link = screen.getByRole("link", { name });
       expect(link).toHaveAttribute("aria-disabled", "true");
       expect(

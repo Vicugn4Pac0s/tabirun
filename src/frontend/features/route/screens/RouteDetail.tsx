@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "~/frontend/components/ui/button";
 import type { RouterOutputs } from "~/trpc/react";
 import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunMetricsPanel";
@@ -25,60 +26,88 @@ export function RouteDetail({ route }: RouteDetailProps) {
   const { direction } = route;
   return (
     <section className="space-y-8">
-      <Link href="/" className="inline-block font-medium underline">
+      <Link
+        href="/"
+        className="inline-block text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
+      >
         ホームへ戻る
       </Link>
-      <header className="space-y-2 border-b pb-6">
+      <header className="min-w-0 space-y-2">
         <p className="text-sm text-muted-foreground">保存済みルート</p>
-        <h1 className="break-words text-xl font-bold">{route.title}</h1>
-      </header>
-      <div
-        role="region"
-        aria-label="ルートの地図"
-        className="h-64 overflow-hidden rounded-lg md:h-96"
-      >
-        <GoogleMapProvider>
-          <RouteMapCanvas
-            initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
-            path={direction?.path ?? null}
-            markers={getRoutePreviewMarkers(
-              route.points[0],
-              route.points[route.points.length - 1],
-            )}
-            fitToRoute
-          />
-        </GoogleMapProvider>
-      </div>
-      <div className="grid min-w-0 gap-8 md:grid-cols-[minmax(0,1fr)_16rem] md:gap-12">
-        <div className="min-w-0">
-          <RunMetricsPanel
-            distanceMeters={direction?.distanceMeters}
-            isLoading={false}
-            pace={pace}
-            onPaceChange={setPace}
-            weightKg={weightKg}
-          />
-        </div>
-        <nav aria-label="ルート操作" className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <h1 className="min-w-0 break-words text-2xl font-black leading-snug md:text-[2rem]">
+            {route.title}
+          </h1>
           <Button
             asChild
-            className="h-12 rounded-lg aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+            variant="ghost"
+            className="h-10 shrink-0 rounded-lg px-3 text-muted-foreground shadow-none hover:text-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
           >
             <Link
-              href={`/routes/${route.id}/preview`}
+              href={`/routes/${route.id}/details`}
               aria-disabled={isDeleting}
               onClick={(event) => {
                 if (isDeleting) event.preventDefault();
               }}
             >
-              Street Viewで道を見る
+              <Pencil className="h-4 w-4" aria-hidden="true" />
+              詳細を編集
             </Link>
           </Button>
-          <div className="grid grid-cols-2 gap-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={isDeleting ? "削除中..." : "削除する"}
+            className="ml-auto h-10 w-10 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            disabled={isDeleting}
+            onClick={() => {
+              void remove();
+            }}
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </div>
+      </header>
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
+        <div
+          role="region"
+          aria-label="ルートの地図"
+          className="relative h-72 min-w-0 overflow-hidden rounded-lg sm:h-96 lg:h-[36rem]"
+        >
+          <GoogleMapProvider>
+            <RouteMapCanvas
+              initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
+              path={direction?.path ?? null}
+              markers={getRoutePreviewMarkers(
+                route.points[0],
+                route.points[route.points.length - 1],
+              )}
+              fitToRoute
+            />
+          </GoogleMapProvider>
+          <nav
+            aria-label="地図の操作"
+            className="absolute inset-x-3 top-3 z-10 flex flex-wrap gap-2 sm:inset-x-4 sm:top-4"
+          >
+            <Button
+              asChild
+              className="h-12 rounded-lg aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+            >
+              <Link
+                href={`/routes/${route.id}/preview`}
+                aria-disabled={isDeleting}
+                onClick={(event) => {
+                  if (isDeleting) event.preventDefault();
+                }}
+              >
+                Street Viewで道を見る
+              </Link>
+            </Button>
             <Button
               asChild
               variant="outline"
-              className="h-12 rounded-lg shadow-none aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+              className="h-12 rounded-lg border-0 bg-background shadow-md hover:bg-card aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
             >
               <Link
                 href={`/routes/${route.id}/edit`}
@@ -87,37 +116,22 @@ export function RouteDetail({ route }: RouteDetailProps) {
                   if (isDeleting) event.preventDefault();
                 }}
               >
-                地図を編集
+                ルートを編集
               </Link>
             </Button>
-            <Button
-              asChild
-              variant="outline"
-              className="h-12 rounded-lg shadow-none aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
-            >
-              <Link
-                href={`/routes/${route.id}/details`}
-                aria-disabled={isDeleting}
-                onClick={(event) => {
-                  if (isDeleting) event.preventDefault();
-                }}
-              >
-                詳細を編集
-              </Link>
-            </Button>
+          </nav>
+        </div>
+        <div className="min-w-0 space-y-8 lg:py-1">
+          <div className="min-w-0">
+            <RunMetricsPanel
+              distanceMeters={direction?.distanceMeters}
+              isLoading={false}
+              pace={pace}
+              onPaceChange={setPace}
+              weightKg={weightKg}
+            />
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            className="h-10 self-center rounded-lg text-destructive hover:bg-destructive/10 hover:text-destructive"
-            disabled={isDeleting}
-            onClick={() => {
-              void remove();
-            }}
-          >
-            {isDeleting ? "削除中..." : "削除する"}
-          </Button>
-        </nav>
+        </div>
       </div>
     </section>
   );
