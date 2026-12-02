@@ -16,14 +16,13 @@ export function RouteStreetView({
 }: RouteStreetViewProps) {
   const { map, streetViewRef, setStreetViewPosition, setStreetViewPov } =
     useGoogleMap();
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    return () => {
       // 下見を閉じた後も地図だけを表示する場合に、古い位置マーカーを残さない。
       setStreetViewPosition(null);
       setStreetViewPov(null);
-    },
-    [setStreetViewPosition, setStreetViewPov],
-  );
+    };
+  }, [setStreetViewPosition, setStreetViewPov]);
   return (
     <StreetView
       map={map}
