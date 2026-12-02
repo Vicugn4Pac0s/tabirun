@@ -30,6 +30,7 @@ const route = {
   id: 1,
   title: "朝のルート",
   direction: null,
+  directionErrorCode: null,
   points: [
     { lat: 35, lng: 135 },
     { lat: 36, lng: 136 },
@@ -59,6 +60,7 @@ describe("RouteDetail", () => {
       "/routes/1/details",
     );
     expect(screen.getByText("距離を表示できません。")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(
       screen.getByRole("region", { name: "ルートの地図" }),
     ).toBeInTheDocument();
@@ -96,11 +98,46 @@ describe("RouteDetail", () => {
       />,
     );
     expect(screen.getByText("5.2")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText("予想時間")).toBeInTheDocument();
     expect(screen.getByText("消費カロリー")).toBeInTheDocument();
     expect(renderMapView).toHaveBeenCalledWith(
       expect.objectContaining({ path: route.points }),
     );
+  });
+  it("経路取得に失敗したら警告を表示する", () => {
+    render(
+      <RouteDetail
+        route={{
+          ...route,
+          direction: null,
+          directionErrorCode: "INTERNAL_SERVER_ERROR",
+        }}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "スタート・ゴールのみ表示",
+    );
+  });
+  it("利用上限の直線経路は警告を出す", () => {
+    render(
+      <RouteDetail
+        route={{
+          ...route,
+          direction: {
+            directionSource: "straight_line",
+            encodedPolyline: null,
+            distanceMeters: null,
+            duration: null,
+            directionCalculatedAt: new Date(),
+            directionPointsHash: "hash",
+            path: route.points,
+          },
+        }}
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("直線で結んで表示");
+    expect(screen.getByText("距離を表示できません。")).toBeInTheDocument();
   });
   it("地点も経路もない場合は既定の中心で地図だけを表示する", () => {
     render(<RouteDetail route={{ ...route, points: [] }} />);

@@ -9,13 +9,15 @@ import { useRunEstimateInputs } from "~/frontend/features/run-metrics/hooks/useR
 import { useRouteDelete } from "../hooks/useRouteDelete";
 import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
+import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
+import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
 import { getRoutePreviewMarkers } from "../lib/getRoutePreviewMarkers";
 
 type RouteDetailProps = {
   route: Pick<
     RouterOutputs["route"]["getById"],
-    "id" | "title" | "direction" | "points"
+    "id" | "title" | "direction" | "points" | "directionErrorCode"
   >;
 };
 
@@ -23,7 +25,15 @@ type RouteDetailProps = {
 export function RouteDetail({ route }: RouteDetailProps) {
   const { remove, isDeleting } = useRouteDelete(route.id);
   const { pace, setPace, weightKg } = useRunEstimateInputs();
-  const { direction } = route;
+  const { direction, directionErrorCode } = route;
+  const warningCode =
+    direction?.directionSource === "straight_line"
+      ? "TOO_MANY_REQUESTS"
+      : directionErrorCode;
+  const warningMessage = getRouteCalculationWarningMessage(
+    warningCode ? { data: { code: warningCode } } : null,
+    "saved",
+  );
   return (
     <section className="space-y-8">
       <Link
@@ -122,6 +132,7 @@ export function RouteDetail({ route }: RouteDetailProps) {
           </nav>
         </div>
         <div className="min-w-0 space-y-8 lg:py-1">
+          {warningMessage && <WarningBanner>{warningMessage}</WarningBanner>}
           <div className="min-w-0">
             <RunMetricsPanel
               distanceMeters={direction?.distanceMeters}
