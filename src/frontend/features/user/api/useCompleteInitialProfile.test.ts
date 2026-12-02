@@ -3,10 +3,8 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useCompleteInitialProfile } from "./useCompleteInitialProfile";
 
-const { invalidate, mutateAsync, reset, useMutation } = vi.hoisted(() => ({
+const { invalidate, useMutation } = vi.hoisted(() => ({
   invalidate: vi.fn(),
-  mutateAsync: vi.fn(),
-  reset: vi.fn(),
   useMutation:
     vi.fn<(options: { onSuccess: () => Promise<void> }) => unknown>(),
 }));
@@ -18,7 +16,7 @@ vi.mock("~/trpc/react", () => ({
 }));
 afterEach(() => {
   cleanup();
-  vi.resetAllMocks();
+  vi.clearAllMocks();
 });
 const input: UserInitialProfileInput = {
   birthDate: "1990-01-01",
@@ -29,32 +27,36 @@ const input: UserInitialProfileInput = {
 };
 
 describe("useCompleteInitialProfile", () => {
-  it("保存成功時に現在のプロフィールをinvalidateする", async () => {
+  it.each([
+    {
+      name: "成功時は現在のプロフィールをinvalidateする",
+      fails: false,
+      calls: 1,
+    },
+    { name: "失敗時はinvalidateしない", fails: true, calls: 0 },
+  ])("$name", async ({ fails, calls }) => {
+    const error = new Error("save failed");
+    const mutateAsync = vi.fn(async () => {
+      if (fails) throw error;
+      const options = useMutation.mock.calls.at(-1)?.[0];
+      if (!options) throw new Error("mutation options were not captured");
+      await options.onSuccess();
+    });
     useMutation.mockReturnValue({
       mutateAsync,
-      reset,
       isPending: false,
       error: null,
-    });
-    mutateAsync.mockImplementation(async () => {
-      await useMutation.mock.calls.at(0)?.[0].onSuccess();
+      reset: vi.fn(),
     });
     const { result } = renderHook(() => useCompleteInitialProfile());
-    await act(() => result.current.completeInitialProfile(input));
-    expect(mutateAsync).toHaveBeenCalledWith(input);
-    expect(invalidate).toHaveBeenCalledOnce();
-  });
-  it("保存失敗を呼び出し元へ返し、pendingとerrorとresetを維持する", async () => {
-    const error = new Error("save failed");
-    mutateAsync.mockRejectedValue(error);
-    useMutation.mockReturnValue({ mutateAsync, reset, isPending: true, error });
-    const { result } = renderHook(() => useCompleteInitialProfile());
-    await expect(result.current.completeInitialProfile(input)).rejects.toBe(
-      error,
-    );
-    expect(invalidate).not.toHaveBeenCalled();
-    expect(result.current.isCompleting).toBe(true);
-    expect(result.current.error).toBe(error);
-    expect(result.current.reset).toBe(reset);
+    if (fails) {
+      await expect(result.current.completeInitialProfile(input)).rejects.toBe(
+        error,
+      );
+    } else {
+      await act(() => result.current.completeInitialProfile(input));
+      expect(mutateAsync).toHaveBeenCalledWith(input);
+    }
+    expect(invalidate).toHaveBeenCalledTimes(calls);
   });
 });

@@ -16,15 +16,12 @@ import { RouteCreateMap } from "./RouteCreateMap";
 const { errorToast } = vi.hoisted(() => ({ errorToast: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: errorToast, success: vi.fn() } }));
 
-const { directionsQuery, createDraft, push, replace, refresh, draftsQuery } =
-  vi.hoisted(() => ({
-    directionsQuery: vi.fn(),
-    draftsQuery: vi.fn(),
-    createDraft: vi.fn(),
-    push: vi.fn(),
-    replace: vi.fn(),
-    refresh: vi.fn(),
-  }));
+const { directionsQuery, createDraft, push, draftsQuery } = vi.hoisted(() => ({
+  directionsQuery: vi.fn(),
+  draftsQuery: vi.fn(),
+  createDraft: vi.fn(),
+  push: vi.fn(),
+}));
 vi.mock("next/link", async () => {
   const { forwardRef } = await import("react");
   type LinkProps = ComponentPropsWithoutRef<typeof Link>;
@@ -62,7 +59,7 @@ vi.mock("../api/useDraftRoutesQuery", () => ({
   useDraftRoutesQuery: draftsQuery,
 }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace, refresh }),
+  useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("../api/useCreateRouteDraft", () => ({
   useCreateRouteDraft: () => ({ createDraft, isCreating: false }),
@@ -240,7 +237,9 @@ describe("RouteCreateMap", () => {
       finish?.();
     });
     await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith("/routes/42/details"),
+      expect(
+        screen.getByRole("link", { name: "登録ルートに戻る" }),
+      ).not.toHaveAttribute("aria-disabled"),
     );
   });
 
@@ -298,8 +297,6 @@ describe("RouteCreateMap", () => {
     expect(createDraft).toHaveBeenCalledWith({
       points: [defaultCenter, { lat: 36, lng: 136 }],
     });
-    expect(replace).toHaveBeenCalledWith("/routes/42/details");
-    expect(push).not.toHaveBeenCalled();
     // CI では入力〜保存まで通しで実行するため、デフォルト 5s では不足することがある
   }, 15_000);
   it("操作メニューに戻るとリセットを表示し、Enter操作で地点を追加しない", async () => {

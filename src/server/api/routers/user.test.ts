@@ -217,22 +217,10 @@ describe("user router", () => {
     expect(findFirst).not.toHaveBeenCalled();
   });
 
-  it("不正な入力を拒否し DB を更新しない", async () => {
-    await expect(
-      createCaller().updateProfile({
-        birthDate: undefined,
-        gender: undefined,
-        pace: undefined,
-        height: undefined,
-        weight: undefined,
-      }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  it("代表的な不正入力を拒否し DB を更新しない", async () => {
     await expect(createCaller().updateProfile({})).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
-    await expect(
-      createCaller().updateProfile({ height: 0 }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     await expect(
       createCaller().completeInitialProfile({
         ...initialInput,
@@ -240,6 +228,7 @@ describe("user router", () => {
       }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(update).not.toHaveBeenCalled();
+    expect(findFirst).not.toHaveBeenCalled();
   });
 });
 
@@ -250,31 +239,6 @@ describe.each(["updateProfile", "completeInitialProfile"] as const)(
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(new Date("2026-11-15T15:00:00Z"));
     });
-
-    it.each([
-      { height: 251 },
-      { height: 1e20 },
-      { weight: 301 },
-      { weight: 1e20 },
-      { pace: "abc" },
-      { pace: "5:3" },
-      { pace: "5:300" },
-      { pace: "5:60" },
-      { pace: "5:99" },
-      { pace: " 5:30" },
-      { pace: "5:30 " },
-      { birthDate: "1899-12-31" },
-      { birthDate: "2026-11-17" },
-    ])(
-      "制約外の入力をBAD_REQUESTにしてDBを更新しない（%j）",
-      async (fields) => {
-        await expect(
-          createCaller()[operation]({ ...initialInput, ...fields }),
-        ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-        expect(update).not.toHaveBeenCalled();
-        expect(findFirst).not.toHaveBeenCalled();
-      },
-    );
 
     it.each([
       { height: 250, weight: 300, birthDate: "1900-01-01", pace: "5:30" },

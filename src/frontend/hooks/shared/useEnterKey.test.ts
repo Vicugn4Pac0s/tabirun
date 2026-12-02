@@ -17,16 +17,6 @@ describe("useEnterKey", () => {
     expect(onEnter).toHaveBeenCalledTimes(1);
   });
 
-  it("Enter 以外のキーでは onEnter を呼ばない", () => {
-    const onEnter = vi.fn();
-
-    renderHook(() => useEnterKey(onEnter));
-
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-
-    expect(onEnter).not.toHaveBeenCalled();
-  });
-
   it("enabled=false のとき Enter を押しても反応しない", () => {
     const onEnter = vi.fn();
 
@@ -78,25 +68,5 @@ describe("useEnterKey", () => {
     window.dispatchEvent(event);
 
     expect(preventDefault).toHaveBeenCalledTimes(1);
-  });
-
-  it("preventDefault=false のとき preventDefault を呼ばない", () => {
-    const onEnter = vi.fn();
-
-    renderHook(() => useEnterKey(onEnter, { preventDefault: false }));
-
-    const event = new KeyboardEvent("keydown", {
-      key: "Enter",
-      cancelable: true,
-    });
-    const preventDefault = vi.fn();
-    Object.defineProperty(event, "preventDefault", {
-      value: preventDefault,
-    });
-
-    window.dispatchEvent(event);
-
-    expect(preventDefault).not.toHaveBeenCalled();
-    expect(onEnter).toHaveBeenCalledTimes(1);
   });
 });

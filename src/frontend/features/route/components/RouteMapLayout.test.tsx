@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { RouteMapLayout } from "./RouteMapLayout";
 import RouteMenuButton from "./RouteMenuButton";
 
@@ -158,5 +159,121 @@ describe("RouteMapLayout", () => {
     expect(
       screen.getByRole("button", { name: "ルート情報を開く" }),
     ).toHaveFocus();
+  });
+
+  it("上部UIと警告を地図側に表示する", () => {
+    render(
+      <RouteMapLayout
+        mapContent={<div>地図</div>}
+        streetViewContent={<div>下見</div>}
+        topLeftContent={<button>距離</button>}
+        topRightContent={<button>上部操作</button>}
+        warningContent={<WarningBanner>経路取得の警告</WarningBanner>}
+        panelContent={null}
+        panelOpen={false}
+        onPanelOpenChange={() => undefined}
+      />,
+    );
+    const mapRegion = screen.getByRole("region", { name: "ルートの地図" });
+    expect(mapRegion).toHaveClass("h-full");
+    expect(mapRegion).not.toHaveClass("h-screen");
+    expect(
+      within(mapRegion).getByRole("button", { name: "距離" }),
+    ).toBeInTheDocument();
+    expect(
+      within(mapRegion).getByRole("button", { name: "上部操作" }),
+    ).toBeInTheDocument();
+    expect(within(mapRegion).getByRole("alert")).toHaveTextContent(
+      "経路取得の警告",
+    );
+    expect(
+      within(
+        screen.getByRole("region", { name: "Street Viewで下見" }),
+      ).queryByRole("button", { name: "距離" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "地点を追加" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("下見の有無で地図の分割と操作の置き場を切り替える", () => {
+    const { rerender } = render(
+      <RouteMapLayout
+        mapContent={<div data-testid="map">地図</div>}
+        topLeftContent={<button>地図上の操作</button>}
+        panelContent={null}
+        panelOpen={false}
+        onPanelOpenChange={() => undefined}
+      />,
+    );
+    expect(
+      screen.queryByRole("region", { name: "Street Viewで下見" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByTestId("map").closest("[data-street-view]"),
+    ).toHaveAttribute("data-street-view", "hidden");
+    rerender(
+      <RouteMapLayout
+        mapContent={<div data-testid="map">地図</div>}
+        streetViewContent={<div>下見</div>}
+        topLeftContent={<button>地図上の操作</button>}
+        panelContent={null}
+        panelOpen={false}
+        onPanelOpenChange={() => undefined}
+      />,
+    );
+    expect(
+      within(screen.getByRole("region", { name: "ルートの地図" })).getByRole(
+        "button",
+        { name: "地図上の操作" },
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("region", { name: "Street Viewで下見" }),
+      ).queryByRole("button", { name: "地図上の操作" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByTestId("map").closest("[data-street-view]"),
+    ).toHaveAttribute("data-street-view", "visible");
+  });
+
+  it("地点選択の前から、渡された下部UIを表示して操作できる", async () => {
+    const onSave = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <RouteMapLayout
+        mapContent={<div>地図</div>}
+        streetViewContent={<div>下見</div>}
+        bottomContent={<button onClick={onSave}>詳細入力へ</button>}
+        panelContent={null}
+        panelOpen={false}
+        onPanelOpenChange={() => undefined}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "詳細入力へ" }));
+    expect(onSave).toHaveBeenCalledOnce();
+  });
+
+  it("上部UIのEnterを地図操作へ伝播させない", () => {
+    const onKeyDown = vi.fn();
+    window.addEventListener("keydown", onKeyDown);
+    try {
+      render(
+        <RouteMapLayout
+          mapContent={<div>地図</div>}
+          topRightContent={<button>操作</button>}
+          panelContent={null}
+          panelOpen={false}
+          onPanelOpenChange={() => undefined}
+        />,
+      );
+      fireEvent.keyDown(screen.getByRole("button", { name: "操作" }), {
+        key: "Enter",
+      });
+      expect(onKeyDown).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", onKeyDown);
+    }
   });
 });

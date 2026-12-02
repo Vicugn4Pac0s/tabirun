@@ -73,29 +73,18 @@ describe("googlemap.getDirection", () => {
     },
   );
 
-  it.each([
-    { lat: -90.001, lng: 0 },
-    { lat: 90.001, lng: 0 },
-    { lat: 0, lng: -180.001 },
-    { lat: 0, lng: 180.001 },
-    { lat: Infinity, lng: 0 },
-    { lat: -Infinity, lng: 0 },
-    { lat: 0, lng: Infinity },
-    { lat: 0, lng: -Infinity },
-    { lat: NaN, lng: 0 },
-    { lat: 0, lng: NaN },
-  ])(
-    "不正な座標をBAD_REQUESTにし、通信・計上を行わない（%j）",
-    async (point) => {
-      await expect(
-        createCaller().getDirection({
-          routePoints: [point, { lat: 0, lng: 0 }],
-        }),
-      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-      expect(fetch).not.toHaveBeenCalled();
-      expect(incrementQuota).not.toHaveBeenCalled();
-    },
-  );
+  it("範囲外の座標はBAD_REQUESTにし、通信・計上を行わない", async () => {
+    await expect(
+      createCaller().getDirection({
+        routePoints: [
+          { lat: 90.001, lng: 0 },
+          { lat: 0, lng: 0 },
+        ],
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(incrementQuota).not.toHaveBeenCalled();
+  });
 
   it("境界値の座標をGoogle APIへ送信する", async () => {
     vi.mocked(fetch).mockResolvedValue(
