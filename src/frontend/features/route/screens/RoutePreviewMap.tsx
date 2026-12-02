@@ -5,14 +5,11 @@ import { getRouteMenuLabel } from "../lib/getRouteMenuLabel";
 import type { RouterOutputs } from "~/trpc/react";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
-import { StreetViewPointMarker } from "~/frontend/features/googlemap/components/StreetViewPointMarker";
+import { RouteStreetViewMarker } from "../components/RouteStreetViewMarker";
 import { RouteStreetView } from "../components/RouteStreetView";
 import { useMoveStreetView } from "~/frontend/features/googlemap/hooks/useMoveStreetView";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
-import {
-  GoogleMapProvider,
-  useGoogleMap,
-} from "~/frontend/features/googlemap/providers/GoogleMapProvider";
+import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunMetricsPanel";
 import { useRunEstimateInputs } from "~/frontend/features/run-metrics/hooks/useRunEstimateInputs";
 import { getRoutePreviewMarkers } from "../lib/getRoutePreviewMarkers";
@@ -44,8 +41,6 @@ function RoutePreviewMapContent({ route }: RoutePreviewMapProps) {
   const goal = route.points[route.points.length - 1];
   const markers = getRoutePreviewMarkers(start, goal);
   const [panelOpen, setPanelOpen] = useState(false);
-  const { map, streetViewPosition, streetViewPov, streetViewUnavailable } =
-    useGoogleMap();
   const moveToPoint = useMoveStreetView();
   return (
     <>
@@ -61,11 +56,7 @@ function RoutePreviewMapContent({ route }: RoutePreviewMapProps) {
               void moveToPoint(point);
             }}
           >
-            <StreetViewPointMarker
-              map={map}
-              latLng={streetViewUnavailable ? null : streetViewPosition}
-              pov={streetViewPov}
-            />
+            <RouteStreetViewMarker />
           </RouteMapCanvas>
         }
         streetViewContent={

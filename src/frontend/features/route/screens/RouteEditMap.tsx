@@ -10,16 +10,13 @@ import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunM
 import { useRunEstimateInputs } from "~/frontend/features/run-metrics/hooks/useRunEstimateInputs";
 import { useRouteDirection } from "../hooks/useRouteDirection";
 
-import {
-  GoogleMapProvider,
-  useGoogleMap,
-} from "~/frontend/features/googlemap/providers/GoogleMapProvider";
+import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
 import { useRouteEditMapForm } from "../hooks/useRouteEditMapForm";
 import type { RouterOutputs } from "~/trpc/react";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
-import { StreetViewPointMarker } from "~/frontend/features/googlemap/components/StreetViewPointMarker";
+import { RouteStreetViewMarker } from "../components/RouteStreetViewMarker";
 import { RouteStreetView } from "../components/RouteStreetView";
 import { useMoveStreetView } from "~/frontend/features/googlemap/hooks/useMoveStreetView";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
@@ -57,8 +54,6 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
     useRouteDirection(route, points);
   const { pace, setPace, weightKg } = useRunEstimateInputs();
   const [panelOpen, setPanelOpen] = useState(false);
-  const { map, streetViewPosition, streetViewPov, streetViewUnavailable } =
-    useGoogleMap();
   const moveToPoint = useMoveStreetView();
   return (
     <NavigationGuardProvider
@@ -82,11 +77,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
               void moveToPoint(point);
             }}
           >
-            <StreetViewPointMarker
-              map={map}
-              latLng={streetViewUnavailable ? null : streetViewPosition}
-              pov={streetViewPov}
-            />
+            <RouteStreetViewMarker />
           </RouteMapCanvas>
         }
         streetViewContent={

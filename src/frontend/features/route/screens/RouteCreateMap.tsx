@@ -11,15 +11,12 @@ import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunM
 import { useRunEstimateInputs } from "~/frontend/features/run-metrics/hooks/useRunEstimateInputs";
 import { useRoutePolylinePath } from "~/frontend/features/googlemap/hooks/useRoutePolylinePath";
 
-import {
-  GoogleMapProvider,
-  useGoogleMap,
-} from "~/frontend/features/googlemap/providers/GoogleMapProvider";
+import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
 import { useRouteCreateMapForm } from "../hooks/useRouteCreateMapForm";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
-import { StreetViewPointMarker } from "~/frontend/features/googlemap/components/StreetViewPointMarker";
+import { RouteStreetViewMarker } from "../components/RouteStreetViewMarker";
 import { RouteStreetView } from "../components/RouteStreetView";
 import { useMoveStreetView } from "~/frontend/features/googlemap/hooks/useMoveStreetView";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
@@ -57,8 +54,6 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [draftsOpen, setDraftsOpen] = useState(false);
   const actionsTriggerRef = useRef<HTMLButtonElement>(null);
-  const { map, streetViewPosition, streetViewPov, streetViewUnavailable } =
-    useGoogleMap();
   const moveToPoint = useMoveStreetView();
   return (
     <NavigationGuardProvider
@@ -89,11 +84,7 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
               void moveToPoint(point);
             }}
           >
-            <StreetViewPointMarker
-              map={map}
-              latLng={streetViewUnavailable ? null : streetViewPosition}
-              pov={streetViewPov}
-            />
+            <RouteStreetViewMarker />
           </RouteMapCanvas>
         }
         streetViewContent={

@@ -11,31 +11,33 @@ import {
   type SetStateAction,
 } from "react";
 
-type MapContextValue = {
+type GoogleMapContextValue = {
   map: google.maps.Map | null;
   setMap: Dispatch<SetStateAction<google.maps.Map | null>>;
   streetViewRef: React.MutableRefObject<google.maps.StreetViewPanorama | null>;
-  streetViewPosition: google.maps.LatLngLiteral | null;
   setStreetViewPosition: Dispatch<
     SetStateAction<google.maps.LatLngLiteral | null>
   >;
-  streetViewPov: google.maps.StreetViewPov | null;
   setStreetViewPov: Dispatch<SetStateAction<google.maps.StreetViewPov | null>>;
-  streetViewUnavailable: boolean;
   setStreetViewUnavailable: Dispatch<SetStateAction<boolean>>;
 };
 
-const GoogleMapContext = createContext<MapContextValue | null>(null);
+const GoogleMapContext = createContext<GoogleMapContextValue | null>(null);
+const StreetViewStateContext = createContext<{
+  position: google.maps.LatLngLiteral | null;
+  pov: google.maps.StreetViewPov | null;
+  unavailable: boolean;
+} | null>(null);
 
-type Props = {
+type GoogleMapProviderProps = {
   children: ReactNode;
 };
 
 /**
- * 地図とStreet Viewの参照・位置・向き・利用不可状態を子孫で共有する。
+ * 地図の参照・更新関数を共有する。高頻度で変わる位置・向きは別Contextで購読する。
  * 地図とパノラマのインスタンス生成は子コンポーネント側で行う。
  */
-export const GoogleMapProvider = ({ children }: Props) => {
+export const GoogleMapProvider = ({ children }: GoogleMapProviderProps) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [streetViewPosition, setStreetViewPosition] =
     useState<google.maps.LatLngLiteral | null>(null);
@@ -44,24 +46,32 @@ export const GoogleMapProvider = ({ children }: Props) => {
   const [streetViewUnavailable, setStreetViewUnavailable] = useState(false);
   const streetViewRef = useRef<google.maps.StreetViewPanorama | null>(null);
 
-  const value = useMemo(
+  const mapContextValue = useMemo(
     () => ({
       map,
       setMap,
       streetViewRef,
-      streetViewPosition,
       setStreetViewPosition,
-      streetViewPov,
       setStreetViewPov,
-      streetViewUnavailable,
       setStreetViewUnavailable,
     }),
-    [map, streetViewPosition, streetViewPov, streetViewUnavailable],
+    [map],
+  );
+
+  const streetViewState = useMemo(
+    () => ({
+      position: streetViewPosition,
+      pov: streetViewPov,
+      unavailable: streetViewUnavailable,
+    }),
+    [streetViewPosition, streetViewPov, streetViewUnavailable],
   );
 
   return (
-    <GoogleMapContext.Provider value={value}>
-      {children}
+    <GoogleMapContext.Provider value={mapContextValue}>
+      <StreetViewStateContext.Provider value={streetViewState}>
+        {children}
+      </StreetViewStateContext.Provider>
     </GoogleMapContext.Provider>
   );
 };
@@ -79,3 +89,12 @@ export const useGoogleMap = () => {
 
   return context;
 };
+
+/** Street Viewの位置・向き・利用可否の変更を購読する。GoogleMapProvider内で使う。 */
+export function useStreetViewState() {
+  const state = useContext(StreetViewStateContext);
+  if (!state) {
+    throw new Error("useStreetViewState must be used within GoogleMapProvider");
+  }
+  return state;
+}
