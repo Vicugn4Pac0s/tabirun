@@ -8,7 +8,7 @@ import { useRunEstimateInputs } from "~/frontend/features/run-metrics/hooks/useR
 import { useRouteDelete } from "../hooks/useRouteDelete";
 import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
-import RouteMapView from "../components/RouteMapView";
+import { RouteMapCanvas } from "../components/RouteMapCanvas";
 import { getRoutePreviewMarkers } from "../lib/getRoutePreviewMarkers";
 
 type RouteDetailProps = {
@@ -32,9 +32,13 @@ export function RouteDetail({ route }: RouteDetailProps) {
         <p className="text-sm text-muted-foreground">保存済みルート</p>
         <h1 className="break-words text-xl font-bold">{route.title}</h1>
       </header>
-      <div className="h-64 overflow-hidden rounded-lg md:h-96">
+      <div
+        role="region"
+        aria-label="ルートの地図"
+        className="h-64 overflow-hidden rounded-lg md:h-96"
+      >
         <GoogleMapProvider>
-          <RouteMapView
+          <RouteMapCanvas
             initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
             path={direction?.path ?? null}
             markers={getRoutePreviewMarkers(

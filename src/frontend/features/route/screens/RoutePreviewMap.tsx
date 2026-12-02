@@ -4,7 +4,10 @@ import { useState } from "react";
 import { getRouteMenuLabel } from "../lib/getRouteMenuLabel";
 import type { RouterOutputs } from "~/trpc/react";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
-import { RouteMap } from "../components/RouteMap";
+import { RouteMapCanvas } from "../components/RouteMapCanvas";
+import { RouteStreetView } from "../components/RouteStreetView";
+import { useRouteStreetView } from "../hooks/useRouteStreetView";
+import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunMetricsPanel";
 import { useRunEstimateInputs } from "~/frontend/features/run-metrics/hooks/useRunEstimateInputs";
@@ -37,27 +40,38 @@ function RoutePreviewMapContent({ route }: RoutePreviewMapProps) {
   const goal = route.points[route.points.length - 1];
   const markers = getRoutePreviewMarkers(start, goal);
   const [panelOpen, setPanelOpen] = useState(false);
+  const {
+    streetViewMarker,
+    moveToPoint,
+    handlePositionChange,
+    handlePovChange,
+  } = useRouteStreetView();
   return (
-    <RouteMapLayout
-      panelOpen={panelOpen}
-      onPanelOpenChange={setPanelOpen}
-      panelContent={
-        <RunMetricsPanel
-          distanceMeters={direction?.distanceMeters}
-          isLoading={false}
-          pace={pace}
-          onPaceChange={setPace}
-          weightKg={weightKg}
-        />
-      }
-    >
+    <>
       <h1 className="sr-only">{route.title}</h1>
-      <RouteMap
-        initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
-        path={direction?.path ?? null}
-        markers={markers}
-        fitToRoute
-        warning={warningMessage}
+      <RouteMapLayout
+        mapContent={
+          <RouteMapCanvas
+            initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
+            path={direction?.path ?? null}
+            markers={markers}
+            fitToRoute
+            streetViewMarker={streetViewMarker}
+            onPointClick={(point) => {
+              void moveToPoint(point);
+            }}
+          />
+        }
+        streetViewContent={
+          <RouteStreetView
+            initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
+            onReady={() => {
+              void moveToPoint(route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER);
+            }}
+            onPositionChange={handlePositionChange}
+            onPovChange={handlePovChange}
+          />
+        }
         topLeftContent={
           <div className="flex items-center gap-2">
             <RouteBackLink
@@ -72,8 +86,22 @@ function RoutePreviewMapContent({ route }: RoutePreviewMapProps) {
             />
           </div>
         }
+        warningContent={
+          warningMessage && <WarningBanner>{warningMessage}</WarningBanner>
+        }
+        panelContent={
+          <RunMetricsPanel
+            distanceMeters={direction?.distanceMeters}
+            isLoading={false}
+            pace={pace}
+            onPaceChange={setPace}
+            weightKg={weightKg}
+          />
+        }
+        panelOpen={panelOpen}
+        onPanelOpenChange={setPanelOpen}
       />
-    </RouteMapLayout>
+    </>
   );
 }
 

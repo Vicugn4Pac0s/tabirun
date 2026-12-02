@@ -2,8 +2,69 @@ import userEvent from "@testing-library/user-event";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
-import RouteMapView from "./RouteMapView";
+import { RouteMapCanvas } from "./RouteMapCanvas";
+import { RouteStreetView } from "./RouteStreetView";
+import { RouteMapLayout } from "./RouteMapLayout";
+import { useRouteStreetView } from "../hooks/useRouteStreetView";
+import type { ComponentProps, ReactNode } from "react";
 import type { RouteMapMarker } from "../types";
+
+vi.mock("~/frontend/features/auth/components/AuthUserMenu", () => ({
+  AuthUserMenu: () => null,
+}));
+vi.mock("~/frontend/hooks/shared/useIsMobile", () => ({
+  useIsMobile: () => false,
+}));
+function PreviewFixture({
+  showStreetView = false,
+  onSelectedPointChange,
+  children,
+  ...props
+}: ComponentProps<typeof RouteMapCanvas> & {
+  showStreetView?: boolean;
+  onSelectedPointChange?: (point: google.maps.LatLngLiteral) => void;
+  children?: ReactNode;
+}) {
+  const {
+    streetViewMarker,
+    moveToPoint,
+    handlePositionChange,
+    handlePovChange,
+  } = useRouteStreetView(onSelectedPointChange);
+  return (
+    <RouteMapLayout
+      mapContent={
+        <RouteMapCanvas
+          {...props}
+          streetViewMarker={showStreetView ? streetViewMarker : undefined}
+          onPointClick={
+            showStreetView
+              ? (point) => {
+                  void moveToPoint(point);
+                }
+              : undefined
+          }
+        />
+      }
+      streetViewContent={
+        showStreetView ? (
+          <RouteStreetView
+            initialCenter={props.initialCenter}
+            onReady={() => {
+              void moveToPoint(props.initialCenter);
+            }}
+            onPositionChange={handlePositionChange}
+            onPovChange={handlePovChange}
+          />
+        ) : undefined
+      }
+      topLeftContent={children}
+      panelContent={null}
+      panelOpen={false}
+      onPanelOpenChange={() => undefined}
+    />
+  );
+}
 
 const { moveStreetView, focusMapOnRoute, renderStreetView } = vi.hoisted(
   () => ({
@@ -99,11 +160,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("RouteMapView", () => {
+describe("ルート地図と下見の連動", () => {
   it("Street Viewなしの地図は親の高さに収まり、経路全体を表示する", () => {
     render(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           initialCenter={start}
           path={savedPath}
           markers={markers}
@@ -121,7 +182,7 @@ describe("RouteMapView", () => {
   it("取得処理や認証Providerなしで、渡された経路とマーカーだけを表示する", () => {
     render(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           initialCenter={start}
           path={savedPath}
           markers={markers}
@@ -147,14 +208,14 @@ describe("RouteMapView", () => {
   it("渡されたUIは地図領域にだけ重ね、Street Viewには置かない", () => {
     render(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           showStreetView
           initialCenter={start}
           path={null}
           markers={markers}
         >
           <button>地図上の操作</button>
-        </RouteMapView>
+        </PreviewFixture>
       </GoogleMapProvider>,
     );
     expect(
@@ -175,7 +236,7 @@ describe("RouteMapView", () => {
     const onClick = vi.fn();
     render(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           showStreetView
           initialCenter={start}
           path={null}
@@ -195,7 +256,7 @@ describe("RouteMapView", () => {
     const onSelectedPointChange = vi.fn();
     render(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           initialCenter={start}
           path={savedPath}
           markers={markers}
@@ -218,7 +279,7 @@ describe("RouteMapView", () => {
     const onSelectedPointChange = vi.fn();
     render(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           showStreetView
           initialCenter={start}
           path={null}
@@ -239,7 +300,7 @@ describe("RouteMapView", () => {
     const onClick = vi.fn();
     render(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           initialCenter={start}
           path={null}
           markers={[{ ...markers[0]!, onClick }]}
@@ -256,7 +317,7 @@ describe("RouteMapView", () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           initialCenter={start}
           path={savedPath}
           markers={markers}
@@ -278,7 +339,7 @@ describe("RouteMapView", () => {
     moveStreetView.mockClear();
     rerender(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           initialCenter={start}
           path={savedPath}
           markers={markers}
@@ -300,7 +361,7 @@ describe("RouteMapView", () => {
   it("経路データが揃ってから、マーカーの位置でなく経路全体を表示範囲に使う", () => {
     const { rerender } = render(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           initialCenter={start}
           path={null}
           markers={markers}
@@ -312,7 +373,7 @@ describe("RouteMapView", () => {
     expect(focusMapOnRoute).not.toHaveBeenCalled();
     rerender(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           initialCenter={start}
           path={savedPath}
           markers={markers}
@@ -323,7 +384,7 @@ describe("RouteMapView", () => {
     expect(focusMapOnRoute).toHaveBeenCalledWith(savedPath);
     rerender(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           initialCenter={start}
           path={[goal, start]}
           markers={markers}
@@ -334,10 +395,55 @@ describe("RouteMapView", () => {
     expect(focusMapOnRoute).toHaveBeenCalledTimes(1);
   });
 
+  it("Street Viewの描画データがなくても、地図と地点のクリック座標を通知する", async () => {
+    const onPointClick = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <GoogleMapProvider>
+        <RouteMapCanvas
+          initialCenter={start}
+          path={null}
+          markers={markers}
+          onPointClick={onPointClick}
+        />
+      </GoogleMapProvider>,
+    );
+    await user.click(screen.getByTestId("map"));
+    await user.click(screen.getByRole("button", { name: "ゴール" }));
+    expect(onPointClick.mock.calls).toEqual([[start], [goal]]);
+    expect(moveStreetView).not.toHaveBeenCalled();
+    expect(renderStreetView).not.toHaveBeenCalled();
+  });
+
+  it("下見位置の移動に失敗しても地図を残し、表示不可の案内を出す", async () => {
+    moveStreetView.mockRejectedValueOnce(new Error("unavailable"));
+    const user = userEvent.setup();
+    render(
+      <GoogleMapProvider>
+        <PreviewFixture
+          initialCenter={start}
+          path={null}
+          markers={markers}
+          showStreetView
+        />
+      </GoogleMapProvider>,
+    );
+    await user.click(screen.getByTestId("map"));
+    expect(
+      await screen.findByText("この地点ではStreet Viewを表示できません"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "ルートの地図" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "スタート" }),
+    ).toBeInTheDocument();
+  });
+
   it("読み込み中はマーカーを表示しない", () => {
     render(
       <GoogleMapProvider>
-        <RouteMapView
+        <PreviewFixture
           initialCenter={start}
           path={null}
           markers={markers}

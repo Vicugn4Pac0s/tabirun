@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ActionsDropdownMenu } from "~/frontend/components/app-ui/ActionsDropdownMenu";
 import { GuardedLink } from "~/frontend/providers/GuardedLink";
+import { NavigationGuardProvider } from "~/frontend/providers/NavigationGuardProvider";
 import { DropdownMenuItem } from "~/frontend/components/ui/dropdown-menu";
 import { getRouteMenuLabel } from "../lib/getRouteMenuLabel";
 import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunMetricsPanel";
@@ -14,7 +15,10 @@ import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
 import { useRouteEditMapForm } from "../hooks/useRouteEditMapForm";
 import type { RouterOutputs } from "~/trpc/react";
 import { RouteMapLayout } from "../components/RouteMapLayout";
-import { RouteMap } from "../components/RouteMap";
+import { RouteMapCanvas } from "../components/RouteMapCanvas";
+import { RouteStreetView } from "../components/RouteStreetView";
+import { useRouteStreetView } from "../hooks/useRouteStreetView";
+import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { RouteControls } from "../components/RouteControls";
 import SubActionButton from "~/frontend/features/route-points/components/SubActionButton";
 import { RoutePointCount } from "~/frontend/features/route-points/components/RoutePointCount";
@@ -49,35 +53,46 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
     useRouteDirection(route, points);
   const { pace, setPace, weightKg } = useRunEstimateInputs();
   const [panelOpen, setPanelOpen] = useState(false);
+  const {
+    streetViewMarker,
+    moveToPoint,
+    handlePositionChange,
+    handlePovChange,
+  } = useRouteStreetView(setSelectedPoint);
   return (
-    <RouteMapLayout
-      panelOpen={panelOpen}
-      onPanelOpenChange={setPanelOpen}
+    <NavigationGuardProvider
       confirmNavigation={() => !isSaving && confirmDiscard()}
-      panelContent={
-        <RunMetricsPanel
-          distanceMeters={directions?.distanceMeters}
-          isLoading={isLoading}
-          pace={pace}
-          onPaceChange={setPace}
-          weightKg={weightKg}
-        />
-      }
     >
       <h1 className="sr-only">ルートを編集</h1>
-      <RouteMap
-        initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
-        path={polylinePath}
-        markers={points.map((point, index) => ({
-          id: String(index),
-          position: point,
-          label: String(index + 1),
-          title: `地点 ${index + 1}`,
-        }))}
-        isLoading={isLoading}
-        fitToRoute
-        warning={warningMessage}
-        onSelectedPointChange={setSelectedPoint}
+      <RouteMapLayout
+        mapContent={
+          <RouteMapCanvas
+            initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
+            path={polylinePath}
+            markers={points.map((point, index) => ({
+              id: String(index),
+              position: point,
+              label: String(index + 1),
+              title: `地点 ${index + 1}`,
+            }))}
+            isLoading={isLoading}
+            fitToRoute
+            streetViewMarker={streetViewMarker}
+            onPointClick={(point) => {
+              void moveToPoint(point);
+            }}
+          />
+        }
+        streetViewContent={
+          <RouteStreetView
+            initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
+            onReady={() => {
+              void moveToPoint(route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER);
+            }}
+            onPositionChange={handlePositionChange}
+            onPovChange={handlePovChange}
+          />
+        }
         topLeftContent={
           <div className="flex flex-col items-start gap-2">
             <div className="flex items-center gap-2">
@@ -113,6 +128,9 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
             </DropdownMenuItem>
           </ActionsDropdownMenu>
         }
+        warningContent={
+          warningMessage && <WarningBanner>{warningMessage}</WarningBanner>
+        }
         bottomContent={
           <RouteControls
             pointType={isSelectedPointRegistered ? "delete" : "add"}
@@ -138,8 +156,19 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
             }
           />
         }
+        panelContent={
+          <RunMetricsPanel
+            distanceMeters={directions?.distanceMeters}
+            isLoading={isLoading}
+            pace={pace}
+            onPaceChange={setPace}
+            weightKg={weightKg}
+          />
+        }
+        panelOpen={panelOpen}
+        onPanelOpenChange={setPanelOpen}
       />
-    </RouteMapLayout>
+    </NavigationGuardProvider>
   );
 }
 

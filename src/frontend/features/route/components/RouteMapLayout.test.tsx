@@ -21,8 +21,15 @@ function Fixture() {
   const [panelOpen, setPanelOpen] = useState(false);
   return (
     <RouteMapLayout
-      panelOpen={panelOpen}
-      onPanelOpenChange={setPanelOpen}
+      mapContent={<div>地図とStreet View</div>}
+      topLeftContent={
+        <RouteMenuButton
+          label="5.2 km"
+          aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
+          aria-expanded={panelOpen}
+          onClick={() => setPanelOpen((value) => !value)}
+        />
+      }
       panelContent={
         <input
           aria-label="入力値"
@@ -30,15 +37,9 @@ function Fixture() {
           onChange={(event) => setValue(event.target.value)}
         />
       }
-    >
-      <RouteMenuButton
-        label="5.2 km"
-        aria-label={`ルート情報を${panelOpen ? "閉じる" : "開く"}`}
-        aria-expanded={panelOpen}
-        onClick={() => setPanelOpen((value) => !value)}
-      />
-      <div>地図とStreet View</div>
-    </RouteMapLayout>
+      panelOpen={panelOpen}
+      onPanelOpenChange={setPanelOpen}
+    />
   );
 }
 

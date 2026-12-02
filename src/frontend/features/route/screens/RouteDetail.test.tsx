@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RouteDetail } from "./RouteDetail";
 import type { ComponentProps } from "react";
-import type RouteMapView from "../components/RouteMapView";
+import type { RouteMapCanvas } from "../components/RouteMapCanvas";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
 
 const { remove, deletionStatus, renderMapView } = vi.hoisted(() => ({
@@ -14,10 +14,10 @@ const { remove, deletionStatus, renderMapView } = vi.hoisted(() => ({
 vi.mock("../hooks/useRouteDelete", () => ({
   useRouteDelete: () => ({ remove, isDeleting: deletionStatus.isDeleting }),
 }));
-vi.mock("../components/RouteMapView", () => ({
-  default: (props: ComponentProps<typeof RouteMapView>) => {
+vi.mock("../components/RouteMapCanvas", () => ({
+  RouteMapCanvas: (props: ComponentProps<typeof RouteMapCanvas>) => {
     renderMapView(props);
-    return <div role="region" aria-label="ルートの地図" />;
+    return <div />;
   },
 }));
 vi.mock("~/frontend/features/user/api/useCurrentUserQuery", () => ({
@@ -73,10 +73,7 @@ describe("RouteDetail", () => {
         ],
       }),
     );
-    expect(renderMapView.mock.lastCall?.[0]).not.toHaveProperty(
-      "showStreetView",
-      true,
-    );
+    expect(renderMapView.mock.lastCall?.[0]).not.toHaveProperty("onPointClick");
   });
   it("保存済みの距離とプロフィールから試算を表示する", () => {
     render(

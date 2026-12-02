@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { RouteDraftDialog } from "../components/RouteDraftDialog";
 import { ActionsDropdownMenu } from "~/frontend/components/app-ui/ActionsDropdownMenu";
 import { GuardedLink } from "~/frontend/providers/GuardedLink";
+import { NavigationGuardProvider } from "~/frontend/providers/NavigationGuardProvider";
 import { DropdownMenuItem } from "~/frontend/components/ui/dropdown-menu";
 import { getRouteMenuLabel } from "../lib/getRouteMenuLabel";
 import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunMetricsPanel";
@@ -14,7 +15,10 @@ import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/Googl
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
 import { useRouteCreateMapForm } from "../hooks/useRouteCreateMapForm";
 import { RouteMapLayout } from "../components/RouteMapLayout";
-import { RouteMap } from "../components/RouteMap";
+import { RouteMapCanvas } from "../components/RouteMapCanvas";
+import { RouteStreetView } from "../components/RouteStreetView";
+import { useRouteStreetView } from "../hooks/useRouteStreetView";
+import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { RouteControls } from "../components/RouteControls";
 import SubActionButton from "~/frontend/features/route-points/components/SubActionButton";
 import { RoutePointCount } from "~/frontend/features/route-points/components/RoutePointCount";
@@ -49,20 +53,15 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [draftsOpen, setDraftsOpen] = useState(false);
   const actionsTriggerRef = useRef<HTMLButtonElement>(null);
+  const {
+    streetViewMarker,
+    moveToPoint,
+    handlePositionChange,
+    handlePovChange,
+  } = useRouteStreetView(setSelectedPoint);
   return (
-    <RouteMapLayout
-      panelOpen={panelOpen}
-      onPanelOpenChange={setPanelOpen}
+    <NavigationGuardProvider
       confirmNavigation={() => !isSaving && confirmDiscard()}
-      panelContent={
-        <RunMetricsPanel
-          distanceMeters={directions?.distanceMeters}
-          isLoading={isLoading}
-          pace={pace}
-          onPaceChange={setPace}
-          weightKg={weightKg}
-        />
-      }
     >
       <h1 className="sr-only">ルートを作成</h1>
       <RouteDraftDialog
@@ -73,18 +72,34 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
           actionsTriggerRef.current?.focus();
         }}
       />
-      <RouteMap
-        initialCenter={defaultCenter}
-        path={polylinePath}
-        markers={points.map((point, index) => ({
-          id: String(index),
-          position: point,
-          label: String(index + 1),
-          title: `地点 ${index + 1}`,
-        }))}
-        isLoading={isLoading}
-        warning={warningMessage}
-        onSelectedPointChange={setSelectedPoint}
+      <RouteMapLayout
+        mapContent={
+          <RouteMapCanvas
+            initialCenter={defaultCenter}
+            path={polylinePath}
+            markers={points.map((point, index) => ({
+              id: String(index),
+              position: point,
+              label: String(index + 1),
+              title: `地点 ${index + 1}`,
+            }))}
+            isLoading={isLoading}
+            streetViewMarker={streetViewMarker}
+            onPointClick={(point) => {
+              void moveToPoint(point);
+            }}
+          />
+        }
+        streetViewContent={
+          <RouteStreetView
+            initialCenter={defaultCenter}
+            onReady={() => {
+              void moveToPoint(defaultCenter);
+            }}
+            onPositionChange={handlePositionChange}
+            onPovChange={handlePovChange}
+          />
+        }
         topLeftContent={
           <div className="flex flex-col items-start gap-2">
             <div className="flex items-center gap-2">
@@ -124,6 +139,9 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
             </DropdownMenuItem>
           </ActionsDropdownMenu>
         }
+        warningContent={
+          warningMessage && <WarningBanner>{warningMessage}</WarningBanner>
+        }
         bottomContent={
           <RouteControls
             pointType={isSelectedPointRegistered ? "delete" : "add"}
@@ -149,8 +167,19 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
             }
           />
         }
+        panelContent={
+          <RunMetricsPanel
+            distanceMeters={directions?.distanceMeters}
+            isLoading={isLoading}
+            pace={pace}
+            onPaceChange={setPace}
+            weightKg={weightKg}
+          />
+        }
+        panelOpen={panelOpen}
+        onPanelOpenChange={setPanelOpen}
       />
-    </RouteMapLayout>
+    </NavigationGuardProvider>
   );
 }
 
