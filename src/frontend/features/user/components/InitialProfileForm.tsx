@@ -4,8 +4,8 @@ import type { FormEvent } from "react";
 import type { UserInitialProfileInput } from "~/shared/schemas";
 import { Selectbox } from "~/frontend/components/app-ui/Selectbox";
 import PaceSelect from "~/frontend/features/pace/components/PaceSelect";
+import { Button } from "~/frontend/components/ui/button";
 import { Input } from "~/frontend/components/ui/input";
-import { PrimaryButton } from "~/frontend/components/app-ui/PrimaryButton";
 import { FormField } from "~/frontend/components/app-ui/FormField";
 import { genderOptions } from "~/frontend/features/user/constants";
 
@@ -116,13 +116,14 @@ export function InitialProfileForm({
         </FormField>
       </div>
 
-      <PrimaryButton
+      <Button
+        size="lg"
         type="submit"
-        className="w-full text-sm font-medium"
+        className="w-full"
         disabled={isSubmitting}
       >
         {isSubmitting ? "保存中..." : "初期設定を完了"}
-      </PrimaryButton>
+      </Button>
     </form>
   );
 }

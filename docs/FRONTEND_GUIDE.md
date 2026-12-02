@@ -22,6 +22,10 @@
   - `useForm` と送信処理は画面hookが持ち、フォームcomponentは渡されたformでフィールドを描画する（例: `useUserInitialProfile` → `InitialProfileForm`、`useUserProfileEdit` → `UserProfileEditForm`）。
   - dirty 管理・地点選択・離脱確認・地点操作を伴うルートでは `useRoutePointEditor` がformと編集状態を持つ。
   - 送信ボタンは送信中に無効化する。ルートでは保存可否も含めて `disabled={!canSave || isSubmitting}` とし、ラベルは pending 中に「〜中...」へ切替。
+- 通常の操作ボタンは `~/frontend/components/ui/button` の `Button` を使う。送信には `type="submit"`、送信以外の操作には `type="button"` を指定する。
+  - 例: `<Button type="submit" size="lg" disabled={isSubmitting}>保存する</Button>`。
+  - 画面遷移の例: `<Button asChild size="lg"><Link href="/routes/new">ルートを作る</Link></Button>`。`asChild` は子のリンクにButtonのスタイル・属性を渡し、`button` を生成しない。
+  - 幅の調整は `className="w-full md:w-auto"`、外側の余白は `className="mt-6"` のように呼び出し側で指定する。色や高さなどの見た目は `variant` / `size` を選ぶ。
 - 入力のラベルとエラーは `FormField` を使い、子の入力に渡された属性を展開する。`aria-invalid` + `aria-describedby` + `role="alert"` を接続し、エラー色は **`text-destructive`**。表示タイミングの判断は呼出側に残す（例: `RouteDetailEdit`）。共通 `FieldError` 部品は作らない。
 - 状態表示はテキスト + ARIA: 読み込み中 `<p role="status">…読み込み中...</p>`、エラー `<p role="alert" className="text-destructive">`、空状態は説明 + 次の行動へのボタン（例: `Dashboard.tsx` のルート一覧）。地図上は `LoadingOverlay`。
 - アプリ共通のエラー画面は実装済みの **`app/not-found.tsx`** と **`app/error.tsx`** を使う。**`loading.tsx` は今は作らない**。

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useController } from "react-hook-form";
 import { Selectbox } from "~/frontend/components/app-ui/Selectbox";
 import PaceSelect from "~/frontend/features/pace/components/PaceSelect";
+import { Button } from "~/frontend/components/ui/button";
 import { Input } from "~/frontend/components/ui/input";
-import { PrimaryButton } from "~/frontend/components/app-ui/PrimaryButton";
 import { FormField } from "~/frontend/components/app-ui/FormField";
 import { genderOptions } from "~/frontend/features/user/constants";
 import { useUserProfileEdit } from "~/frontend/features/user/hooks/useUserProfileEdit";
@@ -133,13 +133,14 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
               {formError}
             </p>
           )}
-          <PrimaryButton
+          <Button
+            size="lg"
             type="submit"
-            className="w-full text-sm font-medium md:w-auto md:min-w-36 md:px-6"
+            className="w-full md:w-auto md:min-w-36"
             disabled={isUpdating}
           >
             {isUpdating ? "更新中..." : "保存する"}
-          </PrimaryButton>
+          </Button>
         </div>
       </form>
     </section>

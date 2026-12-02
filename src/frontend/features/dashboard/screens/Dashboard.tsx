@@ -41,7 +41,7 @@ export function Dashboard() {
                 </p>
               )}
             </div>
-            <Button asChild className="h-12 rounded-lg">
+            <Button asChild size="lg">
               <Link href="/routes/new">
                 <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
                 新しいルートを作る
@@ -70,7 +70,7 @@ export function Dashboard() {
                 地図とStreet
                 Viewで道を確認しながら、自分だけのコースを作れます。
               </p>
-              <Button variant="outline" asChild>
+              <Button variant="outline" size="lg" asChild>
                 <Link href="/routes/new">ルートを作る</Link>
               </Button>
             </div>
