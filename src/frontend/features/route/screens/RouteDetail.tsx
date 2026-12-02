@@ -63,7 +63,6 @@ export function RouteDetail({ route }: RouteDetailProps) {
           <Button
             type="button"
             variant="ghost"
-            size="sm"
             aria-label={isDeleting ? "削除中..." : "削除する"}
             className="ml-auto shrink-0"
             disabled={isDeleting}
