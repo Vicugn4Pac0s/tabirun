@@ -13,6 +13,9 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RouteEditMap } from "./RouteEditMap";
 
+const { errorToast } = vi.hoisted(() => ({ errorToast: vi.fn() }));
+vi.mock("sonner", () => ({ toast: { error: errorToast, success: vi.fn() } }));
+
 const { directionsQuery, updatePoints, push, refresh } = vi.hoisted(() => ({
   directionsQuery: vi.fn(),
   updatePoints: vi.fn(),
@@ -363,6 +366,7 @@ describe("RouteEditMap", () => {
       JSON.stringify(route.points),
     );
     expect(screen.getByRole("alert")).toHaveTextContent("直線で結んで表示");
+    expect(errorToast).not.toHaveBeenCalled();
     expect(screen.getByText("距離を表示できません。")).toBeInTheDocument();
     expect(directionsQuery).toHaveBeenLastCalledWith(route.points, {
       enabled: false,

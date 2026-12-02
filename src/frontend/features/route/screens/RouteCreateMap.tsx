@@ -19,6 +19,7 @@ import { RouteMapCanvas } from "../components/RouteMapCanvas";
 import { RouteStreetViewMarker } from "../components/RouteStreetViewMarker";
 import { RouteStreetView } from "../components/RouteStreetView";
 import { useMoveStreetView } from "~/frontend/features/googlemap/hooks/useMoveStreetView";
+import { toast } from "sonner";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { RouteControls } from "../components/RouteControls";
 import SubActionButton from "~/frontend/features/route-points/components/SubActionButton";
@@ -54,7 +55,7 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [draftsOpen, setDraftsOpen] = useState(false);
   const actionsTriggerRef = useRef<HTMLButtonElement>(null);
-  const moveToPoint = useMoveStreetView();
+  const moveToPoint = useMoveStreetView({ onError: toast.error });
   return (
     <NavigationGuardProvider
       confirmNavigation={() => !isSaving && confirmDiscard()}

@@ -542,8 +542,8 @@ describe("ルート地図と下見の連動", () => {
     );
     await user.click(screen.getByRole("button", { name: "利用不可にする" }));
     expect(
-      screen.getByText("この地点ではStreet Viewを表示できません"),
-    ).toBeInTheDocument();
+      screen.queryByText(/この地点ではStreet Viewを表示できません/),
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId("street-view-marker")).not.toBeInTheDocument();
     rerender(<Fixture showStreetView={false} />);
     expect(screen.getByTestId("street-view-state")).toHaveTextContent(

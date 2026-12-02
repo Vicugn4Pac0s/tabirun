@@ -8,6 +8,7 @@ import { RouteMapCanvas } from "../components/RouteMapCanvas";
 import { RouteStreetViewMarker } from "../components/RouteStreetViewMarker";
 import { RouteStreetView } from "../components/RouteStreetView";
 import { useMoveStreetView } from "~/frontend/features/googlemap/hooks/useMoveStreetView";
+import { toast } from "sonner";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunMetricsPanel";
@@ -41,7 +42,7 @@ function RoutePreviewMapContent({ route }: RoutePreviewMapProps) {
   const goal = route.points[route.points.length - 1];
   const markers = getRoutePreviewMarkers(start, goal);
   const [panelOpen, setPanelOpen] = useState(false);
-  const moveToPoint = useMoveStreetView();
+  const moveToPoint = useMoveStreetView({ onError: toast.error });
   return (
     <>
       <h1 className="sr-only">{route.title}</h1>

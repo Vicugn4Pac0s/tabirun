@@ -10,11 +10,25 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RoutePreviewMap } from "./RoutePreviewMap";
 
-const { directionsQuery } = vi.hoisted(() => ({
+const { errorToast } = vi.hoisted(() => ({ errorToast: vi.fn() }));
+vi.mock("sonner", () => ({ toast: { error: errorToast, success: vi.fn() } }));
+
+const { directionsQuery, moveStreetView } = vi.hoisted(() => ({
   directionsQuery: vi.fn(),
+  moveStreetView:
+    vi.fn<(point: google.maps.LatLngLiteral) => Promise<boolean>>(),
 }));
 vi.mock("~/frontend/features/googlemap/api/useGoogleMapDirectionQuery", () => ({
   useGoogleMapDirectionQuery: directionsQuery,
+}));
+vi.mock("~/frontend/features/googlemap/hooks/useMoveStreetView", () => ({
+  useMoveStreetView:
+    ({ onError }: { onError?: (message: string) => void } = {}) =>
+    async (point: google.maps.LatLngLiteral) => {
+      const moved = await moveStreetView(point);
+      if (!moved) onError?.("この地点ではStreet Viewを表示できません。");
+      return moved;
+    },
 }));
 vi.mock("~/frontend/features/user/api/useCurrentUserQuery", () => ({
   useCurrentUserQuery: () => ({ user: { pace: "5:00", weight: 60 } }),
@@ -39,18 +53,33 @@ vi.mock("~/frontend/features/googlemap/components/GoogleMapView", () => ({
   default: ({
     children,
     isLoading,
+    onClick,
   }: {
     children: React.ReactNode;
     isLoading: boolean;
+    onClick?: (event: {
+      latLng: { toJSON: () => google.maps.LatLngLiteral };
+    }) => void;
   }) => (
     <div aria-label="Google Map">
+      <button
+        onClick={() =>
+          onClick?.({ latLng: { toJSON: () => ({ lat: 36, lng: 136 }) } })
+        }
+      >
+        地図を選択
+      </button>
       {isLoading && <p role="status">経路を読み込み中</p>}
       {children}
     </div>
   ),
 }));
 vi.mock("~/frontend/features/googlemap/components/StreetView", () => ({
-  default: () => <div>パノラマ</div>,
+  default: ({ onInit }: { onInit?: () => void }) => (
+    <div>
+      パノラマ<button onClick={onInit}>下見を開始</button>
+    </div>
+  ),
 }));
 vi.mock("../components/RoutePointMarker", () => ({
   default: ({ label, title }: { label: string; title: string }) => (
@@ -103,6 +132,7 @@ const setMobileViewport = () => {
 };
 beforeEach(() => {
   vi.clearAllMocks();
+  moveStreetView.mockResolvedValue(true);
   vi.stubGlobal(
     "matchMedia",
     vi.fn(() => ({ matches: false })),
@@ -213,7 +243,7 @@ describe("RoutePreviewMap", () => {
     ).toBeInTheDocument();
   });
 
-  it("経路取得に失敗しても地図とStreet Viewを残し、警告を表示する", () => {
+  it("経路取得に失敗しても地図とStreet Viewを残し、警告を地図上に表示する", () => {
     render(
       <RoutePreviewMap
         route={{
@@ -224,11 +254,9 @@ describe("RoutePreviewMap", () => {
       />,
     );
     openDesktopPanel();
-    expect(
-      within(screen.getByRole("region", { name: "ルートの地図" })).getByRole(
-        "alert",
-      ),
-    ).toHaveTextContent("スタート・ゴールのみ表示");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "スタート・ゴールのみ表示",
+    );
     expect(screen.queryByText("経路線")).not.toBeInTheDocument();
     expect(screen.getAllByRole("img")).toHaveLength(2);
     expect(screen.getByText("距離を表示できません。")).toBeInTheDocument();
@@ -260,12 +288,47 @@ describe("RoutePreviewMap", () => {
       "data-path",
       JSON.stringify(route.points),
     );
-    expect(
-      within(screen.getByRole("region", { name: "ルートの地図" })).getByRole(
-        "alert",
-      ),
-    ).toHaveTextContent("直線で結んで表示");
+    expect(screen.getByRole("alert")).toHaveTextContent("直線で結んで表示");
+    expect(errorToast).not.toHaveBeenCalled();
     expect(screen.getByText("距離を表示できません。")).toBeInTheDocument();
     expect(directionsQuery).not.toHaveBeenCalled();
+  });
+  it("経路警告はbannerに残し、初回の下見失敗だけtoastで通知する", async () => {
+    moveStreetView.mockResolvedValueOnce(false);
+    const user = userEvent.setup();
+    const failedRoute = {
+      ...route,
+      direction: null,
+      directionErrorCode: "INTERNAL_SERVER_ERROR" as const,
+    };
+    const { rerender } = render(<RoutePreviewMap route={failedRoute} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "スタート・ゴールのみ表示",
+    );
+    expect(errorToast).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "下見を開始" }));
+    expect(moveStreetView).toHaveBeenLastCalledWith(route.points[0]);
+    expect(errorToast).toHaveBeenCalledWith(
+      expect.stringContaining("この地点ではStreet Viewを表示できません"),
+    );
+    expect(errorToast).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "スタート・ゴールのみ表示",
+    );
+    rerender(<RoutePreviewMap route={{ ...failedRoute, title: "再描画" }} />);
+    await user.click(screen.getByRole("button", { name: "地図を選択" }));
+    expect(moveStreetView).toHaveBeenLastCalledWith({ lat: 36, lng: 136 });
+    expect(errorToast).toHaveBeenCalledTimes(1);
+  });
+
+  it("地図クリックでの下見失敗をtoastで通知する", async () => {
+    moveStreetView.mockResolvedValueOnce(false);
+    const user = userEvent.setup();
+    render(<RoutePreviewMap route={route} />);
+    await user.click(screen.getByRole("button", { name: "地図を選択" }));
+    expect(errorToast).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("この地点ではStreet Viewを表示できません"),
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

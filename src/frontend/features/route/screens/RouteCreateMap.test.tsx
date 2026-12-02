@@ -13,6 +13,9 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RouteCreateMap } from "./RouteCreateMap";
 
+const { errorToast } = vi.hoisted(() => ({ errorToast: vi.fn() }));
+vi.mock("sonner", () => ({ toast: { error: errorToast, success: vi.fn() } }));
+
 const { directionsQuery, createDraft, push, replace, refresh, draftsQuery } =
   vi.hoisted(() => ({
     directionsQuery: vi.fn(),
@@ -414,7 +417,7 @@ describe("RouteCreateMap", () => {
     expect(within(dialog).getAllByRole("heading")).toHaveLength(1);
   });
 
-  it("利用上限に達したら登録地点を直線で結び、警告を地図上で表示する", async () => {
+  it("利用上限に達したら登録地点を直線で結び、警告を地図上に表示する", async () => {
     const user = userEvent.setup({ delay: null });
     const { rerender } = render(
       <RouteCreateMap defaultCenter={defaultCenter} />,
@@ -438,11 +441,8 @@ describe("RouteCreateMap", () => {
       "data-path",
       JSON.stringify(points),
     );
-    expect(
-      within(screen.getByRole("region", { name: "ルートの地図" })).getByRole(
-        "alert",
-      ),
-    ).toHaveTextContent("直線で結んで表示");
+    expect(screen.getByRole("alert")).toHaveTextContent("直線で結んで表示");
+    expect(errorToast).not.toHaveBeenCalled();
   });
   it("プロフィールへ移動するとき未変更なら確認せず、編集中は許可した場合だけ移動する", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);

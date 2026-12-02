@@ -19,6 +19,7 @@ import { RouteMapCanvas } from "../components/RouteMapCanvas";
 import { RouteStreetViewMarker } from "../components/RouteStreetViewMarker";
 import { RouteStreetView } from "../components/RouteStreetView";
 import { useMoveStreetView } from "~/frontend/features/googlemap/hooks/useMoveStreetView";
+import { toast } from "sonner";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { RouteControls } from "../components/RouteControls";
 import SubActionButton from "~/frontend/features/route-points/components/SubActionButton";
@@ -54,7 +55,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
     useRouteDirection(route, points);
   const { pace, setPace, weightKg } = useRunEstimateInputs();
   const [panelOpen, setPanelOpen] = useState(false);
-  const moveToPoint = useMoveStreetView();
+  const moveToPoint = useMoveStreetView({ onError: toast.error });
   return (
     <NavigationGuardProvider
       confirmNavigation={() => !isSaving && confirmDiscard()}
