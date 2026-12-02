@@ -11,13 +11,17 @@ import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunM
 import { useRunEstimateInputs } from "~/frontend/features/run-metrics/hooks/useRunEstimateInputs";
 import { useRoutePolylinePath } from "~/frontend/features/googlemap/hooks/useRoutePolylinePath";
 
-import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
+import {
+  GoogleMapProvider,
+  useGoogleMap,
+} from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
 import { useRouteCreateMapForm } from "../hooks/useRouteCreateMapForm";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
+import { StreetViewPointMarker } from "~/frontend/features/googlemap/components/StreetViewPointMarker";
 import { RouteStreetView } from "../components/RouteStreetView";
-import { useRouteStreetView } from "../hooks/useRouteStreetView";
+import { useMoveStreetView } from "~/frontend/features/googlemap/hooks/useMoveStreetView";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { RouteControls } from "../components/RouteControls";
 import SubActionButton from "~/frontend/features/route-points/components/SubActionButton";
@@ -53,12 +57,9 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [draftsOpen, setDraftsOpen] = useState(false);
   const actionsTriggerRef = useRef<HTMLButtonElement>(null);
-  const {
-    streetViewMarker,
-    moveToPoint,
-    handlePositionChange,
-    handlePovChange,
-  } = useRouteStreetView(setSelectedPoint);
+  const { map, streetViewPosition, streetViewPov, streetViewUnavailable } =
+    useGoogleMap();
+  const moveToPoint = useMoveStreetView();
   return (
     <NavigationGuardProvider
       confirmNavigation={() => !isSaving && confirmDiscard()}
@@ -84,11 +85,16 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
               title: `地点 ${index + 1}`,
             }))}
             isLoading={isLoading}
-            streetViewMarker={streetViewMarker}
             onPointClick={(point) => {
               void moveToPoint(point);
             }}
-          />
+          >
+            <StreetViewPointMarker
+              map={map}
+              latLng={streetViewUnavailable ? null : streetViewPosition}
+              pov={streetViewPov}
+            />
+          </RouteMapCanvas>
         }
         streetViewContent={
           <RouteStreetView
@@ -96,8 +102,7 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
             onReady={() => {
               void moveToPoint(defaultCenter);
             }}
-            onPositionChange={handlePositionChange}
-            onPovChange={handlePovChange}
+            onPositionChange={setSelectedPoint}
           />
         }
         topLeftContent={

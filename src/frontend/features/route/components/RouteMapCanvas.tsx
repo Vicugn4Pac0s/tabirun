@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useGoogleMap } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { useFocusMapOnRoute } from "~/frontend/features/googlemap/hooks/useFocusMapOnRoute";
 import {
@@ -10,7 +10,6 @@ import {
 import GoogleMapView from "~/frontend/features/googlemap/components/GoogleMapView";
 import RoutePointMarker from "./RoutePointMarker";
 import type { RouteMapMarker } from "../types";
-import StreetViewPointMarker from "~/frontend/features/googlemap/components/StreetViewPointMarker";
 import Polyline from "~/frontend/features/googlemap/components/Polyline";
 
 type RouteMapCanvasProps = {
@@ -19,21 +18,21 @@ type RouteMapCanvasProps = {
   markers: RouteMapMarker[];
   isLoading?: boolean;
   fitToRoute?: boolean;
-  streetViewMarker?: {
-    position: google.maps.LatLngLiteral | null;
-    pov: google.maps.StreetViewPov | null;
-  };
   onPointClick?: (point: google.maps.LatLngLiteral) => void;
+  children?: ReactNode;
 };
-/** 経路と地点を描画する。GoogleMapProvider内で使い、全体表示は読み込み後の初回だけ行う。 */
+/**
+ * 経路・地点と、childrenで渡された追加の地図描画要素を表示する。
+ * GoogleMapProvider内で使い、全体表示は読み込み後の初回だけ行う。
+ */
 export function RouteMapCanvas({
   initialCenter,
   path,
   markers,
   isLoading = false,
   fitToRoute = false,
-  streetViewMarker,
   onPointClick,
+  children,
 }: RouteMapCanvasProps) {
   const { map, setMap } = useGoogleMap();
   const hasFittedRoute = useRef(false);
@@ -72,13 +71,6 @@ export function RouteMapCanvas({
             : undefined
         }
       >
-        {streetViewMarker && (
-          <StreetViewPointMarker
-            map={map}
-            latLng={streetViewMarker.position}
-            pov={streetViewMarker.pov}
-          />
-        )}
         {path && (
           <Polyline
             map={map}
@@ -105,6 +97,7 @@ export function RouteMapCanvas({
               }
             />
           ))}
+        {children}
       </GoogleMapView>
     </div>
   );

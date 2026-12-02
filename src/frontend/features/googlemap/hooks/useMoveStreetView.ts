@@ -26,8 +26,8 @@ function getDistanceMeters(
 
 /**
  * 指定地点付近のStreet Viewへ移動する非同期関数を返す。GoogleMapProvider内で使う。
- * 返した関数は未初期化・候補なし・候補が30m超ならfalse、表示を更新したらtrueを返す。
- * 候補なし・30m超では利用不可状態を立て、移動成功時に解除する。
+ * 返した関数は未初期化・候補なし・候補が30m超・取得や表示の失敗時はfalse、表示を更新したらtrueを返す。
+ * 候補なし・30m超・例外発生時は利用不可状態を立て、移動成功時に解除する。
  */
 export const useMoveStreetView = () => {
   const { streetViewRef, setStreetViewUnavailable } = useGoogleMap();
@@ -38,49 +38,54 @@ export const useMoveStreetView = () => {
         return false;
       }
 
-      const requestedPosition =
-        position instanceof window.google.maps.LatLng
-          ? position.toJSON()
-          : position;
+      try {
+        const requestedPosition =
+          position instanceof window.google.maps.LatLng
+            ? position.toJSON()
+            : position;
 
-      const streetViewService = new window.google.maps.StreetViewService();
-      const panorama =
-        await new Promise<google.maps.StreetViewPanoramaData | null>(
-          (resolve) => {
-            void streetViewService.getPanorama(
-              {
-                location: requestedPosition,
-                radius: STREET_VIEW_SEARCH_RADIUS_METERS,
-              },
-              (data, status) => {
-                if (
-                  status === window.google.maps.StreetViewStatus.OK &&
-                  data?.location?.latLng
-                ) {
-                  resolve(data);
-                  return;
-                }
+        const streetViewService = new window.google.maps.StreetViewService();
+        const panorama =
+          await new Promise<google.maps.StreetViewPanoramaData | null>(
+            (resolve) => {
+              void streetViewService.getPanorama(
+                {
+                  location: requestedPosition,
+                  radius: STREET_VIEW_SEARCH_RADIUS_METERS,
+                },
+                (data, status) => {
+                  if (
+                    status === window.google.maps.StreetViewStatus.OK &&
+                    data?.location?.latLng
+                  ) {
+                    resolve(data);
+                    return;
+                  }
 
-                resolve(null);
-              },
-            );
-          },
-        );
+                  resolve(null);
+                },
+              );
+            },
+          );
 
-      const resolvedPosition = panorama?.location?.latLng?.toJSON();
-      if (
-        !resolvedPosition ||
-        getDistanceMeters(requestedPosition, resolvedPosition) >
-          MAX_STREET_VIEW_SNAP_DISTANCE_METERS
-      ) {
+        const resolvedPosition = panorama?.location?.latLng?.toJSON();
+        if (
+          !resolvedPosition ||
+          getDistanceMeters(requestedPosition, resolvedPosition) >
+            MAX_STREET_VIEW_SNAP_DISTANCE_METERS
+        ) {
+          setStreetViewUnavailable(true);
+          return false;
+        }
+
+        setStreetViewUnavailable(false);
+        streetViewRef.current.setPosition(resolvedPosition);
+        streetViewRef.current.setVisible(true);
+        return true;
+      } catch {
         setStreetViewUnavailable(true);
         return false;
       }
-
-      setStreetViewUnavailable(false);
-      streetViewRef.current.setPosition(resolvedPosition);
-      streetViewRef.current.setVisible(true);
-      return true;
     },
     [setStreetViewUnavailable, streetViewRef],
   );

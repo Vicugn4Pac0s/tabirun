@@ -143,6 +143,35 @@ describe("useMoveStreetView", () => {
     expect(setVisible).not.toHaveBeenCalled();
   });
 
+  it("取得処理が例外を投げても利用不可にしてfalseを返す", async () => {
+    getPanorama.mockImplementationOnce(() => {
+      throw new Error("failed");
+    });
+    const { result } = renderHook(() => useMoveStreetView());
+    await expect(result.current({ lat: 35, lng: 139 })).resolves.toBe(false);
+    expect(setStreetViewUnavailable).toHaveBeenCalledWith(true);
+    expect(setPosition).not.toHaveBeenCalled();
+  });
+
+  it("取得後にパノラマが破棄されても例外を外へ出さない", async () => {
+    panoramaStatus = "OK";
+    panoramaData = {
+      location: { latLng: { toJSON: () => ({ lat: 35, lng: 139 }) } },
+    };
+    const context: MockGoogleMapContext = {
+      streetViewRef: { current: { setPosition, setVisible } },
+      setStreetViewUnavailable,
+    };
+    mockUseGoogleMap.mockReturnValue(context);
+    getPanorama.mockImplementationOnce(() => {
+      context.streetViewRef.current = null;
+    });
+    const { result } = renderHook(() => useMoveStreetView());
+    await expect(result.current({ lat: 35, lng: 139 })).resolves.toBe(false);
+    expect(setStreetViewUnavailable).toHaveBeenCalledWith(true);
+    expect(setPosition).not.toHaveBeenCalled();
+  });
+
   it("解決位置が遠すぎるときは unavailable にして false を返す", async () => {
     panoramaStatus = "OK";
     panoramaData = {

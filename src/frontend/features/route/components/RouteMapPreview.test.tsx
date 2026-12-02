@@ -1,11 +1,15 @@
 import userEvent from "@testing-library/user-event";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
+import {
+  GoogleMapProvider,
+  useGoogleMap,
+} from "~/frontend/features/googlemap/providers/GoogleMapProvider";
+import { StreetViewPointMarker } from "~/frontend/features/googlemap/components/StreetViewPointMarker";
 import { RouteMapCanvas } from "./RouteMapCanvas";
 import { RouteStreetView } from "./RouteStreetView";
 import { RouteMapLayout } from "./RouteMapLayout";
-import { useRouteStreetView } from "../hooks/useRouteStreetView";
+import { useMoveStreetView } from "~/frontend/features/googlemap/hooks/useMoveStreetView";
 import type { ComponentProps, ReactNode } from "react";
 import type { RouteMapMarker } from "../types";
 
@@ -25,18 +29,14 @@ function PreviewFixture({
   onSelectedPointChange?: (point: google.maps.LatLngLiteral) => void;
   children?: ReactNode;
 }) {
-  const {
-    streetViewMarker,
-    moveToPoint,
-    handlePositionChange,
-    handlePovChange,
-  } = useRouteStreetView(onSelectedPointChange);
+  const { map, streetViewPosition, streetViewPov, streetViewUnavailable } =
+    useGoogleMap();
+  const moveToPoint = useMoveStreetView();
   return (
     <RouteMapLayout
       mapContent={
         <RouteMapCanvas
           {...props}
-          streetViewMarker={showStreetView ? streetViewMarker : undefined}
           onPointClick={
             showStreetView
               ? (point) => {
@@ -44,7 +44,15 @@ function PreviewFixture({
                 }
               : undefined
           }
-        />
+        >
+          {showStreetView && (
+            <StreetViewPointMarker
+              map={map}
+              latLng={streetViewUnavailable ? null : streetViewPosition}
+              pov={streetViewPov}
+            />
+          )}
+        </RouteMapCanvas>
       }
       streetViewContent={
         showStreetView ? (
@@ -53,8 +61,7 @@ function PreviewFixture({
             onReady={() => {
               void moveToPoint(props.initialCenter);
             }}
-            onPositionChange={handlePositionChange}
-            onPovChange={handlePovChange}
+            onPositionChange={onSelectedPointChange}
           />
         ) : undefined
       }
@@ -106,8 +113,10 @@ vi.mock("~/frontend/features/googlemap/components/GoogleMapView", () => ({
 vi.mock("~/frontend/features/googlemap/components/StreetView", () => ({
   default: ({
     onPositionChanged,
+    onPovChanged,
     options,
   }: {
+    onPovChanged: (pov: google.maps.StreetViewPov) => void;
     options: google.maps.StreetViewPanoramaOptions;
     onPositionChanged: (position: {
       toJSON: () => google.maps.LatLngLiteral;
@@ -115,16 +124,40 @@ vi.mock("~/frontend/features/googlemap/components/StreetView", () => ({
   }) => {
     renderStreetView(options);
     return (
-      <button
-        onClick={() =>
-          onPositionChanged({ toJSON: () => ({ lat: 35.5, lng: 135.5 }) })
-        }
-      >
-        下見地点を変更
-      </button>
+      <>
+        <button onClick={() => onPovChanged({ heading: 90, pitch: 0 })}>
+          下見の向きを変更
+        </button>
+        <button
+          onClick={() =>
+            onPositionChanged({ toJSON: () => ({ lat: 35.5, lng: 135.5 }) })
+          }
+        >
+          下見地点を変更
+        </button>
+      </>
     );
   },
 }));
+vi.mock(
+  "~/frontend/features/googlemap/components/StreetViewPointMarker",
+  () => ({
+    StreetViewPointMarker: ({
+      latLng,
+      pov,
+    }: {
+      latLng: google.maps.LatLngLiteral | null;
+      pov: google.maps.StreetViewPov | null;
+    }) => {
+      if (!latLng || !pov) return null;
+      return (
+        <span data-testid="street-view-marker">
+          {JSON.stringify({ position: latLng, pov })}
+        </span>
+      );
+    },
+  }),
+);
 vi.mock("./RoutePointMarker", () => ({
   default: ({
     label,
@@ -395,11 +428,25 @@ describe("ルート地図と下見の連動", () => {
     expect(focusMapOnRoute).toHaveBeenCalledTimes(1);
   });
 
-  it("Street Viewの描画データがなくても、地図と地点のクリック座標を通知する", async () => {
+  it("Canvas単体は共有状態があっても下見マーカーを描かず、クリック座標だけを通知する", async () => {
     const onPointClick = vi.fn();
     const user = userEvent.setup();
+    function StreetViewStateControl() {
+      const { setStreetViewPosition, setStreetViewPov } = useGoogleMap();
+      return (
+        <button
+          onClick={() => {
+            setStreetViewPosition(start);
+            setStreetViewPov({ heading: 90, pitch: 0 });
+          }}
+        >
+          下見状態を設定
+        </button>
+      );
+    }
     render(
       <GoogleMapProvider>
+        <StreetViewStateControl />
         <RouteMapCanvas
           initialCenter={start}
           path={null}
@@ -408,6 +455,8 @@ describe("ルート地図と下見の連動", () => {
         />
       </GoogleMapProvider>,
     );
+    await user.click(screen.getByRole("button", { name: "下見状態を設定" }));
+    expect(screen.queryByTestId("street-view-marker")).not.toBeInTheDocument();
     await user.click(screen.getByTestId("map"));
     await user.click(screen.getByRole("button", { name: "ゴール" }));
     expect(onPointClick.mock.calls).toEqual([[start], [goal]]);
@@ -415,29 +464,63 @@ describe("ルート地図と下見の連動", () => {
     expect(renderStreetView).not.toHaveBeenCalled();
   });
 
-  it("下見位置の移動に失敗しても地図を残し、表示不可の案内を出す", async () => {
-    moveStreetView.mockRejectedValueOnce(new Error("unavailable"));
+  it("位置と向きを地図へ反映し、利用不可・下見終了時はマーカーを隠す", async () => {
     const user = userEvent.setup();
-    render(
-      <GoogleMapProvider>
-        <PreviewFixture
-          initialCenter={start}
-          path={null}
-          markers={markers}
-          showStreetView
-        />
-      </GoogleMapProvider>,
+    function UnavailableControl() {
+      const { setStreetViewUnavailable, streetViewPosition, streetViewPov } =
+        useGoogleMap();
+      return (
+        <>
+          <button onClick={() => setStreetViewUnavailable(true)}>
+            利用不可にする
+          </button>
+          <output data-testid="street-view-state">
+            {JSON.stringify({
+              position: streetViewPosition,
+              pov: streetViewPov,
+            })}
+          </output>
+        </>
+      );
+    }
+    function Fixture({ showStreetView }: { showStreetView: boolean }) {
+      return (
+        <GoogleMapProvider>
+          <PreviewFixture
+            initialCenter={start}
+            path={null}
+            markers={markers}
+            showStreetView={showStreetView}
+          />
+          <UnavailableControl />
+        </GoogleMapProvider>
+      );
+    }
+    const { rerender } = render(<Fixture showStreetView />);
+    expect(screen.queryByTestId("street-view-marker")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "下見地点を変更" }));
+    await user.click(screen.getByRole("button", { name: "下見の向きを変更" }));
+    expect(
+      within(screen.getByRole("region", { name: "ルートの地図" })).getByTestId(
+        "street-view-marker",
+      ),
+    ).toHaveTextContent(
+      JSON.stringify({
+        position: { lat: 35.5, lng: 135.5 },
+        pov: { heading: 90, pitch: 0 },
+      }),
     );
-    await user.click(screen.getByTestId("map"));
+    await user.click(screen.getByRole("button", { name: "利用不可にする" }));
     expect(
-      await screen.findByText("この地点ではStreet Viewを表示できません"),
+      screen.getByText("この地点ではStreet Viewを表示できません"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("region", { name: "ルートの地図" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "スタート" }),
-    ).toBeInTheDocument();
+    expect(screen.queryByTestId("street-view-marker")).not.toBeInTheDocument();
+    rerender(<Fixture showStreetView={false} />);
+    expect(screen.getByTestId("street-view-state")).toHaveTextContent(
+      JSON.stringify({ position: null, pov: null }),
+    );
+    rerender(<Fixture showStreetView />);
+    expect(screen.queryByTestId("street-view-marker")).not.toBeInTheDocument();
   });
 
   it("読み込み中はマーカーを表示しない", () => {

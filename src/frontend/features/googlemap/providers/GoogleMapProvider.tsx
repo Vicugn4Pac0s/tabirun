@@ -15,6 +15,12 @@ type MapContextValue = {
   map: google.maps.Map | null;
   setMap: Dispatch<SetStateAction<google.maps.Map | null>>;
   streetViewRef: React.MutableRefObject<google.maps.StreetViewPanorama | null>;
+  streetViewPosition: google.maps.LatLngLiteral | null;
+  setStreetViewPosition: Dispatch<
+    SetStateAction<google.maps.LatLngLiteral | null>
+  >;
+  streetViewPov: google.maps.StreetViewPov | null;
+  setStreetViewPov: Dispatch<SetStateAction<google.maps.StreetViewPov | null>>;
   streetViewUnavailable: boolean;
   setStreetViewUnavailable: Dispatch<SetStateAction<boolean>>;
 };
@@ -26,11 +32,15 @@ type Props = {
 };
 
 /**
- * 地図とStreet Viewの参照・利用不可状態を子孫で共有する。
+ * 地図とStreet Viewの参照・位置・向き・利用不可状態を子孫で共有する。
  * 地図とパノラマのインスタンス生成は子コンポーネント側で行う。
  */
 export const GoogleMapProvider = ({ children }: Props) => {
   const [map, setMap] = useState<google.maps.Map | null>(null);
+  const [streetViewPosition, setStreetViewPosition] =
+    useState<google.maps.LatLngLiteral | null>(null);
+  const [streetViewPov, setStreetViewPov] =
+    useState<google.maps.StreetViewPov | null>(null);
   const [streetViewUnavailable, setStreetViewUnavailable] = useState(false);
   const streetViewRef = useRef<google.maps.StreetViewPanorama | null>(null);
 
@@ -39,10 +49,14 @@ export const GoogleMapProvider = ({ children }: Props) => {
       map,
       setMap,
       streetViewRef,
+      streetViewPosition,
+      setStreetViewPosition,
+      streetViewPov,
+      setStreetViewPov,
       streetViewUnavailable,
       setStreetViewUnavailable,
     }),
-    [map, streetViewUnavailable],
+    [map, streetViewPosition, streetViewPov, streetViewUnavailable],
   );
 
   return (

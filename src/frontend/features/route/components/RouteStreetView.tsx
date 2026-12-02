@@ -1,21 +1,34 @@
 "use client";
+import { useEffect } from "react";
 import StreetView from "~/frontend/features/googlemap/components/StreetView";
 import { useGoogleMap } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 
 type RouteStreetViewProps = {
   initialCenter: google.maps.LatLngLiteral;
   onReady: () => void;
-  onPositionChange: (position: google.maps.LatLngLiteral) => void;
-  onPovChange: (pov: google.maps.StreetViewPov) => void;
+  onPositionChange?: (position: google.maps.LatLngLiteral) => void;
 };
 /** 下見用パノラマと表示不可の案内を表示する。GoogleMapProvider内で使う。 */
 export function RouteStreetView({
   initialCenter,
   onReady,
   onPositionChange,
-  onPovChange,
 }: RouteStreetViewProps) {
-  const { map, streetViewRef, streetViewUnavailable } = useGoogleMap();
+  const {
+    map,
+    streetViewRef,
+    streetViewUnavailable,
+    setStreetViewPosition,
+    setStreetViewPov,
+  } = useGoogleMap();
+  useEffect(
+    () => () => {
+      // 下見を閉じた後も地図だけを表示する場合に、古い位置マーカーを残さない。
+      setStreetViewPosition(null);
+      setStreetViewPov(null);
+    },
+    [setStreetViewPosition, setStreetViewPov],
+  );
   return (
     <>
       <StreetView
@@ -30,8 +43,12 @@ export function RouteStreetView({
           fullscreenControl: false,
         }}
         onInit={onReady}
-        onPositionChanged={(position) => onPositionChange(position.toJSON())}
-        onPovChanged={onPovChange}
+        onPositionChanged={(position) => {
+          const point = position.toJSON();
+          setStreetViewPosition(point);
+          onPositionChange?.(point);
+        }}
+        onPovChanged={setStreetViewPov}
       />
       {streetViewUnavailable && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/55 px-6 text-center text-white">
