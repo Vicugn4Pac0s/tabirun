@@ -22,6 +22,8 @@ export const Default: Story = {
     ).not.toBeInTheDocument();
     const retry = canvas.getByRole("button", { name: "もう一度試す" });
     await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
     await expect(retry).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect(args.reset).toHaveBeenCalledOnce();

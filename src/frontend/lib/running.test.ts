@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   calcTimeFromDistanceAndPace,
+  calcMinutesFromDistanceAndPace,
   metersToKilometers,
   calcCaloriesFromRun,
 } from "~/frontend/lib/running";
@@ -87,4 +88,29 @@ describe("calcCaloriesFromRun", () => {
     // toFixed(2) 経由なので小数第2位まで精度が保たれている
     expect(Number.isFinite(result)).toBe(true);
   });
+});
+
+describe("calcMinutesFromDistanceAndPace", () => {
+  it.each([
+    { distance: 6, pace: "5:30", expected: 33 },
+    { distance: 0.5, pace: "5:00", expected: 3 },
+    { distance: 12.5, pace: "5:30", expected: 69 },
+  ])(
+    "$distance kmを$paceで走る目安を$expected分に丸める",
+    ({ distance, pace, expected }) => {
+      expect(calcMinutesFromDistanceAndPace(distance, pace)).toBe(expected);
+    },
+  );
+  it.each([null, 0, -1, Infinity, NaN])(
+    "距離が%sなら計測不可にする",
+    (distance) => {
+      expect(calcMinutesFromDistanceAndPace(distance, "5:00")).toBeNull();
+    },
+  );
+  it.each([null, undefined, "", "5", "x:00", "0:00"])(
+    "ペースが%sなら計算しない",
+    (pace) => {
+      expect(calcMinutesFromDistanceAndPace(5.2, pace)).toBeNull();
+    },
+  );
 });

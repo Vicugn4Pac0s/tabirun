@@ -64,3 +64,17 @@ export const calcCaloriesFromRun = (
 
   return Number(calories.toFixed(fractionDigits));
 };
+
+/** 距離と設定ペースから分単位の目安を返す。未設定・計測不可の場合はnullにする。 */
+export function calcMinutesFromDistanceAndPace(
+  distanceKm: number | null,
+  pace: Pace | null | undefined,
+): number | null {
+  if (distanceKm == null || distanceKm <= 0 || !pace) return null;
+  const [minutes, seconds] = pace.split(":").map(Number);
+  if (minutes === undefined || seconds === undefined) return null;
+  const estimate = distanceKm * (minutes + seconds / 60);
+  return Number.isFinite(estimate) && estimate > 0
+    ? Math.round(estimate)
+    : null;
+}

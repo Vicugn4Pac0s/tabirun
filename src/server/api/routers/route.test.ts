@@ -153,19 +153,28 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("route.getByUser", () => {
-  it("地点と経路計算結果を取得せず、一覧項目だけを返す", async () => {
+  it("保存済み距離を含む一覧項目だけを返し、経路を再計算しない", async () => {
     const { id, title, createdById, createdAt, updatedAt } = savedRoute;
-    const listRoute = { id, title, createdById, createdAt, updatedAt };
+    const listRoute = {
+      id,
+      title,
+      createdById,
+      createdAt,
+      updatedAt,
+      distanceMeters: snapshot.distanceMeters,
+    };
     selectWhere.mockResolvedValue([listRoute]);
 
     await expect(createCaller().getByUser()).resolves.toEqual([listRoute]);
     expect(select).toHaveBeenCalledWith({
       id: routes.id,
       title: routes.title,
+      distanceMeters: routes.distanceMeters,
       createdById: routes.createdById,
       createdAt: routes.createdAt,
       updatedAt: routes.updatedAt,
     });
+    expect(computeRoute).not.toHaveBeenCalled();
     expect(selectFrom).toHaveBeenCalledWith(routes);
     expect(selectWhere).toHaveBeenCalledWith(
       and(eq(routes.createdById, "owner"), eq(routes.status, "completed")),

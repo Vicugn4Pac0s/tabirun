@@ -11,7 +11,7 @@ const meta = {
   args: { onClick: fn() },
   decorators: [
     (Story) => (
-      <div className="relative h-80 w-80 rounded-lg border bg-gray-50">
+      <div className="relative h-80 w-80 rounded-lg border bg-muted p-4">
         <Story />
       </div>
     ),
@@ -31,4 +31,5 @@ export const Menu: Story = {
     await expect(args.onClick).toHaveBeenCalledTimes(1);
   },
 };
+export const Distance: Story = { args: { label: "5.2 km" } };
 export const Disabled: Story = { args: { label: "5.2 km", disabled: true } };

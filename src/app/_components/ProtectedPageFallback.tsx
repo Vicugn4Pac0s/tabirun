@@ -1,6 +1,6 @@
 import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
-import { LoginScreen } from "~/frontend/features/auth/components/LoginScreen";
-import { UserInitialProfileScreen } from "~/frontend/features/user/components/UserInitialProfileScreen";
+import { Login } from "~/frontend/features/auth/screens/Login";
+import { UserInitialProfile } from "~/frontend/features/user/screens/UserInitialProfile";
 import type { ProtectedPageState } from "~/server/auth/getProtectedPageState";
 
 type ProtectedPageFallbackProps = {
@@ -11,18 +11,18 @@ type ProtectedPageFallbackProps = {
 export function ProtectedPageFallback({ state }: ProtectedPageFallbackProps) {
   if (state.status === "unauthenticated") {
     return (
-      <main>
-        <PageContainer>
-          <LoginScreen />
-        </PageContainer>
-      </main>
+      <PageContainer size="narrow">
+        <div className="py-10">
+          <Login />
+        </div>
+      </PageContainer>
     );
   }
   return (
-    <main>
-      <PageContainer className="flex min-h-screen items-center">
-        <UserInitialProfileScreen initialValues={state.initialValues} />
-      </PageContainer>
-    </main>
+    <PageContainer size="narrow">
+      <div className="flex min-h-screen items-center py-10">
+        <UserInitialProfile initialValues={state.initialValues} />
+      </div>
+    </PageContainer>
   );
 }

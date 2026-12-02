@@ -13,8 +13,8 @@ const { auth, getUserProfileSettings, screenProps, redirect } = vi.hoisted(
     }),
   }),
 );
-vi.mock("~/frontend/features/user/components/UserInitialProfileScreen", () => ({
-  UserInitialProfileScreen: () => <h1>初期設定</h1>,
+vi.mock("~/frontend/features/user/screens/UserInitialProfile", () => ({
+  UserInitialProfile: () => <h1>初期設定</h1>,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("~/server/auth", () => ({ auth }));
@@ -24,8 +24,8 @@ vi.mock("~/server/features/user/service", async (importOriginal) => ({
   getUserProfileSettings,
 }));
 vi.mock("next/navigation", () => ({ redirect }));
-vi.mock("~/frontend/features/route/components/RouteCreateScreen", () => ({
-  RouteCreateScreen: (props: { defaultCenter: google.maps.LatLngLiteral }) => {
+vi.mock("~/frontend/features/route/screens/RouteCreateMap", () => ({
+  RouteCreateMap: (props: { defaultCenter: google.maps.LatLngLiteral }) => {
     screenProps(props);
     return <h1>ルートを作成</h1>;
   },
@@ -41,6 +41,7 @@ afterEach(cleanup);
 describe("RouteCreatePage", () => {
   it("既定の大阪の位置で作成画面を開く", async () => {
     render(await RouteCreatePage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "ルートを作成" }),
     ).toBeInTheDocument();
@@ -51,6 +52,7 @@ describe("RouteCreatePage", () => {
   it("ユーザー情報がない場合も既定位置を使う", async () => {
     getUserProfileSettings.mockResolvedValue(undefined);
     render(await RouteCreatePage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screenProps).toHaveBeenCalledWith({
       defaultCenter: GOOGLE_MAP_DEFAULT_CENTER,
     });
@@ -58,6 +60,7 @@ describe("RouteCreatePage", () => {
   it("未ログインではログイン案内をその場で表示する", async () => {
     auth.mockResolvedValue(null);
     render(await RouteCreatePage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "ログインが必要です" }),
     ).toBeInTheDocument();
@@ -66,6 +69,7 @@ describe("RouteCreatePage", () => {
   it("プロフィール未登録では初期設定を表示する", async () => {
     getUserProfileSettings.mockResolvedValue({ profileCompletedAt: null });
     render(await RouteCreatePage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "初期設定" }),
     ).toBeInTheDocument();

@@ -23,12 +23,12 @@ const {
     throw new Error(`REDIRECT:${path}`);
   }),
 }));
-vi.mock("~/frontend/features/user/components/UserInitialProfileScreen", () => ({
-  UserInitialProfileScreen: () => <h1>初期設定</h1>,
+vi.mock("~/frontend/features/user/screens/UserInitialProfile", () => ({
+  UserInitialProfile: () => <h1>初期設定</h1>,
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("~/frontend/features/route/components/RouteDetailScreen", () => ({
-  RouteDetailScreen: ({
+vi.mock("~/frontend/features/route/screens/RouteDetail", () => ({
+  RouteDetail: ({
     route,
   }: {
     route: { title: string; points: google.maps.LatLngLiteral[] };
@@ -68,6 +68,7 @@ afterEach(cleanup);
 describe("RouteDetailPage", () => {
   it("URLのIDから取得したルートを、選択storeなしで表示する", async () => {
     render(await openPage("123"));
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(getById).toHaveBeenCalledWith({ id: 123 });
     expect(
       screen.getByRole("heading", { name: "朝のルート" }),
@@ -87,6 +88,7 @@ describe("RouteDetailPage", () => {
   it("プロフィール行がない場合もルートを取得して表示する", async () => {
     getUserProfileSettings.mockResolvedValue(undefined);
     render(await openPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(getById).toHaveBeenCalledWith({ id: 1 });
     expect(
       screen.getByRole("heading", { name: "朝のルート" }),
@@ -96,6 +98,7 @@ describe("RouteDetailPage", () => {
   it("未ログインではログイン案内をその場で表示する", async () => {
     auth.mockResolvedValue(null);
     render(await openPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "ログインが必要です" }),
     ).toBeInTheDocument();
@@ -105,6 +108,7 @@ describe("RouteDetailPage", () => {
   it("初期プロフィール未登録なら初期設定をその場で表示する", async () => {
     getUserProfileSettings.mockResolvedValue({ profileCompletedAt: null });
     render(await openPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "初期設定" }),
     ).toBeInTheDocument();

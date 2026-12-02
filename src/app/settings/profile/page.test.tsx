@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type * as ProfileModule from "~/server/features/user/service";
 import { db } from "~/server/db";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -10,11 +11,17 @@ const { auth, getUserProfileSettings, screenProps, initialScreenProps } =
     screenProps: vi.fn(),
     initialScreenProps: vi.fn(),
   }));
-vi.mock("~/frontend/features/user/components/UserInitialProfileScreen", () => ({
-  UserInitialProfileScreen: (props: unknown) => {
+vi.mock("~/frontend/features/user/screens/UserInitialProfile", () => ({
+  UserInitialProfile: (props: unknown) => {
     initialScreenProps(props);
     return <h1>初期設定</h1>;
   },
+}));
+vi.mock("next-auth/react", () => ({
+  SessionProvider: ({ children }: { children: ReactNode }) => children,
+}));
+vi.mock("~/frontend/features/auth/components/AuthUserMenu", () => ({
+  AuthUserMenu: () => <button>ユーザーメニュー</button>,
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("~/server/auth", () => ({ auth }));
@@ -28,8 +35,8 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${path}`);
   },
 }));
-vi.mock("~/frontend/features/user/components/UserProfileEditScreen", () => ({
-  UserProfileEditScreen: (props: unknown) => {
+vi.mock("~/frontend/features/user/screens/UserProfileEdit", () => ({
+  UserProfileEdit: (props: unknown) => {
     screenProps(props);
     return <h1>プロフィールを編集</h1>;
   },
@@ -50,8 +57,16 @@ afterEach(cleanup);
 describe("UserProfileEditPage", () => {
   it("ログインユーザーのプロフィールを取得して初期値として渡す", async () => {
     render(await UserProfileEditPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "プロフィールを編集" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "TABIRUN トップ" }),
+    ).toHaveAttribute("href", "/");
+    expect(
+      screen.getByRole("button", { name: "ユーザーメニュー" }),
     ).toBeInTheDocument();
     expect(getUserProfileSettings).toHaveBeenCalledWith(db, "owner");
     expect(screenProps).toHaveBeenCalledWith({
@@ -74,6 +89,7 @@ describe("UserProfileEditPage", () => {
       weight: null,
     });
     render(await UserProfileEditPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(screenProps).toHaveBeenCalledWith({
       initialValues: {
         birthDate: undefined,
@@ -92,6 +108,7 @@ describe("UserProfileEditPage", () => {
         gender: "invalid",
       });
       render(await UserProfileEditPage());
+      expect(screen.getAllByRole("main")).toHaveLength(1);
       const formProps = profileCompletedAt ? screenProps : initialScreenProps;
       expect(formProps).toHaveBeenCalledWith({
         initialValues: {
@@ -107,6 +124,7 @@ describe("UserProfileEditPage", () => {
   it("未ログインならログイン案内を表示し、取得しない", async () => {
     auth.mockResolvedValue(null);
     render(await UserProfileEditPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "ログインが必要です" }),
     ).toBeInTheDocument();
@@ -119,6 +137,7 @@ describe("UserProfileEditPage", () => {
   it("プロフィール未完了なら初回設定を表示する", async () => {
     getUserProfileSettings.mockResolvedValue({ profileCompletedAt: null });
     render(await UserProfileEditPage());
+    expect(screen.getAllByRole("main")).toHaveLength(1);
     expect(
       screen.getByRole("heading", { name: "初期設定" }),
     ).toBeInTheDocument();

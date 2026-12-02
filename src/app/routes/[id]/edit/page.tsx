@@ -3,7 +3,7 @@ import { SessionProvider } from "next-auth/react";
 import { notFound } from "next/navigation";
 import { routeIdParamSchema } from "~/shared/schemas";
 
-import { RoutePointsEditScreen } from "~/frontend/features/route/components/RoutePointsEditScreen";
+import { RouteEditMap } from "~/frontend/features/route/screens/RouteEditMap";
 import { ProtectedPageFallback } from "~/app/_components/ProtectedPageFallback";
 import { getProtectedPageState } from "~/server/auth/getProtectedPageState";
 import { api } from "~/trpc/server";
@@ -18,7 +18,11 @@ export default async function RouteEditPage({ params }: RouteEditPageProps) {
   if (!parsedId.success) notFound();
   const state = await getProtectedPageState();
   if (state.status !== "ready") {
-    return <ProtectedPageFallback state={state} />;
+    return (
+      <main>
+        <ProtectedPageFallback state={state} />
+      </main>
+    );
   }
 
   const route = await api.route
@@ -31,7 +35,7 @@ export default async function RouteEditPage({ params }: RouteEditPageProps) {
   return (
     <SessionProvider session={state.session}>
       <main>
-        <RoutePointsEditScreen key={route.id} route={route} />
+        <RouteEditMap key={route.id} route={route} />
       </main>
     </SessionProvider>
   );

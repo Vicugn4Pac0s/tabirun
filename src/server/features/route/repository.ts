@@ -20,7 +20,7 @@ export const CLEARED_DIRECTION = {
 
 /**
  * 指定ユーザーの完了済みルート一覧を返し、登録がなければ空配列を返す。
- * 一覧で不要な地点JSON・経路キャッシュは取得しない。
+ * 一覧で不要な地点JSON・経路座標は取得しない。
  */
 export function findUserRoutes(
   database: Pick<typeof db, "select">,
@@ -30,6 +30,7 @@ export function findUserRoutes(
     .select({
       id: routes.id,
       title: routes.title,
+      distanceMeters: routes.distanceMeters,
       createdById: routes.createdById,
       createdAt: routes.createdAt,
       updatedAt: routes.updatedAt,
