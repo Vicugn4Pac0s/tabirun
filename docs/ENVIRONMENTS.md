@@ -162,5 +162,6 @@ Vercel では、本番デプロイに **Production** 環境変数、staging と 
 ## 関連ドキュメント
 
 - 経路計算結果の定期削除: [ROUTE_DIRECTION_CACHE.md](./ROUTE_DIRECTION_CACHE.md)
+- 更新のないルート下書きの定期削除: [DRAFT_ROUTE_CLEANUP.md](./DRAFT_ROUTE_CLEANUP.md)
 - セットアップの概要: [README](../README.md)
 - プロダクト方針: [ROADMAP.md](./ROADMAP.md)
