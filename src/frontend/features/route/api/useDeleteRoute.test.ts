@@ -31,22 +31,48 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+const input = { id: 42 };
+
 describe("useDeleteRoute", () => {
-  it("削除成功時にルート一覧と対象の詳細をinvalidateする", async () => {
+  it.each([
+    {
+      name: "成功時は一覧と対象の詳細をinvalidateする",
+      fails: false,
+      list: 1,
+      detail: { id: 42 } as const,
+    },
+    {
+      name: "失敗時はinvalidateしない",
+      fails: true,
+      list: 0,
+      detail: null,
+    },
+  ])("$name", async ({ fails, list, detail }) => {
+    const error = new Error("save failed");
+    const mutateAsync = vi.fn(async (value: RouteDeleteInput) => {
+      if (fails) throw error;
+      const options = useMutation.mock.calls.at(-1)?.[0];
+      if (!options) throw new Error("mutation options were not captured");
+      await options.onSuccess(undefined, value);
+    });
     useMutation.mockReturnValue({
+      mutateAsync,
       isPending: false,
       error: null,
       reset: vi.fn(),
-      mutateAsync: vi.fn(),
     });
-    renderHook(() => useDeleteRoute());
-    const options: {
-      onSuccess: (data: undefined, input: RouteDeleteInput) => Promise<void>;
-    } = useMutation.mock.calls[0]![0];
-
-    await act(() => options.onSuccess(undefined, { id: 42 }));
-
-    expect(invalidateList).toHaveBeenCalledOnce();
-    expect(invalidateDetail).toHaveBeenCalledWith({ id: 42 });
+    const { result } = renderHook(() => useDeleteRoute());
+    if (fails) {
+      await expect(result.current.deleteRoute(input)).rejects.toBe(error);
+    } else {
+      await act(() => result.current.deleteRoute(input));
+      expect(mutateAsync).toHaveBeenCalledWith(input);
+    }
+    expect(invalidateList).toHaveBeenCalledTimes(list);
+    if (detail) {
+      expect(invalidateDetail).toHaveBeenCalledExactlyOnceWith(detail);
+    } else {
+      expect(invalidateDetail).not.toHaveBeenCalled();
+    }
   });
 });

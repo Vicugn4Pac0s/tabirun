@@ -34,28 +34,58 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
+
+const input = {
+  id: 42,
+  points: [
+    { lat: 35, lng: 139 },
+    { lat: 36, lng: 140 },
+  ],
+};
+
 describe("useUpdateRoutePoints", () => {
-  it("成功時に対象の詳細と両一覧をinvalidateする", async () => {
+  it.each([
+    {
+      name: "成功時は詳細と両一覧をinvalidateする",
+      fails: false,
+      list: 1,
+      drafts: 1,
+      detail: { id: 42 } as const,
+    },
+    {
+      name: "失敗時はinvalidateしない",
+      fails: true,
+      list: 0,
+      drafts: 0,
+      detail: null,
+    },
+  ])("$name", async ({ fails, list, drafts, detail }) => {
+    const error = new Error("save failed");
+    const mutateAsync = vi.fn(async (value: RouteUpdatePointsInput) => {
+      if (fails) throw error;
+      const options = useMutation.mock.calls.at(-1)?.[0];
+      if (!options) throw new Error("mutation options were not captured");
+      await options.onSuccess(undefined, value);
+    });
     useMutation.mockReturnValue({
-      mutateAsync: vi.fn(),
+      mutateAsync,
       isPending: false,
       error: null,
       reset: vi.fn(),
     });
-    renderHook(() => useUpdateRoutePoints());
-    const options = useMutation.mock.calls[0]?.[0];
-    expect(options).toBeDefined();
-    await act(async () =>
-      options?.onSuccess(undefined, {
-        id: 42,
-        points: [
-          { lat: 35, lng: 139 },
-          { lat: 36, lng: 140 },
-        ],
-      }),
-    );
-    expect(invalidateDetail).toHaveBeenCalledExactlyOnceWith({ id: 42 });
-    expect(invalidateList).toHaveBeenCalledOnce();
-    expect(invalidateDrafts).toHaveBeenCalledOnce();
+    const { result } = renderHook(() => useUpdateRoutePoints());
+    if (fails) {
+      await expect(result.current.updatePoints(input)).rejects.toBe(error);
+    } else {
+      await act(() => result.current.updatePoints(input));
+      expect(mutateAsync).toHaveBeenCalledWith(input);
+    }
+    expect(invalidateList).toHaveBeenCalledTimes(list);
+    expect(invalidateDrafts).toHaveBeenCalledTimes(drafts);
+    if (detail) {
+      expect(invalidateDetail).toHaveBeenCalledExactlyOnceWith(detail);
+    } else {
+      expect(invalidateDetail).not.toHaveBeenCalled();
+    }
   });
 });

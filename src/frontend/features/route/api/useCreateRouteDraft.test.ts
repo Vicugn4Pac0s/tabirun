@@ -26,20 +26,53 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
+
+const input = {
+  points: [
+    { lat: 35, lng: 139 },
+    { lat: 36, lng: 140 },
+  ],
+};
+
 describe("useCreateRouteDraft", () => {
-  it("成功時に下書き一覧だけをinvalidateする", async () => {
+  it.each([
+    {
+      name: "成功時は下書き一覧だけをinvalidateする",
+      fails: false,
+      list: 0,
+      drafts: 1,
+      detail: 0,
+    },
+    {
+      name: "失敗時はinvalidateしない",
+      fails: true,
+      list: 0,
+      drafts: 0,
+      detail: 0,
+    },
+  ])("$name", async ({ fails, list, drafts, detail }) => {
+    const error = new Error("save failed");
+    const mutateAsync = vi.fn(async () => {
+      if (fails) throw error;
+      const options = useMutation.mock.calls.at(-1)?.[0];
+      if (!options) throw new Error("mutation options were not captured");
+      await options.onSuccess();
+    });
     useMutation.mockReturnValue({
-      mutateAsync: vi.fn(),
+      mutateAsync,
       isPending: false,
       error: null,
       reset: vi.fn(),
     });
-    renderHook(() => useCreateRouteDraft());
-    const options = useMutation.mock.calls[0]?.[0];
-    expect(options).toBeDefined();
-    await act(async () => options?.onSuccess());
-    expect(invalidateDetail).not.toHaveBeenCalled();
-    expect(invalidateList).not.toHaveBeenCalled();
-    expect(invalidateDrafts).toHaveBeenCalledOnce();
+    const { result } = renderHook(() => useCreateRouteDraft());
+    if (fails) {
+      await expect(result.current.createDraft(input)).rejects.toBe(error);
+    } else {
+      await act(() => result.current.createDraft(input));
+      expect(mutateAsync).toHaveBeenCalledWith(input);
+    }
+    expect(invalidateList).toHaveBeenCalledTimes(list);
+    expect(invalidateDrafts).toHaveBeenCalledTimes(drafts);
+    expect(invalidateDetail).toHaveBeenCalledTimes(detail);
   });
 });
