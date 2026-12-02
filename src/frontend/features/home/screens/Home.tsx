@@ -1,8 +1,8 @@
 "use client";
 
+import { Button } from "~/frontend/components/ui/button";
 import Image from "next/image";
 import { signIn } from "next-auth/react";
-import { PrimaryButton } from "~/frontend/components/app-ui/PrimaryButton";
 import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
 
 /** ログイン前のトップページとログイン案内を表示する。 */
@@ -50,12 +50,14 @@ export function Home() {
                 Viewで道を確認しながら、ランニングルートを作成・保存できます。
               </p>
             </div>
-            <PrimaryButton
+            <Button
+              type="button"
+              size="lg"
               className="mt-6 shrink-0 md:mt-0"
               onClick={() => void signIn()}
             >
               ログインして始める
-            </PrimaryButton>
+            </Button>
           </div>
         </PageContainer>
       </section>

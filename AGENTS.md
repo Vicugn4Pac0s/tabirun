@@ -90,6 +90,8 @@
 - React: componentから tRPC を直接呼ばず `features/*/api` のhookを使う。mutation成功時は影響するqueryをinvalidateする。
 - 状態: まずローカルstate / react-hook-form / TanStack Query で済ませる。Zustand は複数画面で共有するクライアント状態が必要なときだけ（現状は未使用）。
 - スタイル: Tailwind を使う。class の結合は `cn()`（`~/frontend/lib/utils`）を使う。色はテーマ変数を優先する。
+- 共通UI部品の呼び出し側では、`className` は原則として幅・配置・外側の余白などのレイアウト指定に限定する。見た目を個別に上書きしない。Buttonでは、色・枠線・影は `variant`、高さ・内側の余白・文字サイズ・角丸は `size`、共通のフォーカス・無効状態は共通定義で管理する。
+- Buttonは操作に使い、画面遷移には `Button asChild` と `Link`（離脱確認が必要なら `GuardedLink`）を組み合わせる。`button` と `a` を入れ子にしない。
 - 新規コンポーネントは named export。import は `~/` alias。
 - 環境変数は `src/env.js` に schema を追加して `env` から読む。`.env.example` には変数名だけを足す。`process.env` を直接読む箇所を増やさない。
 - UI変更では loading / empty / error / disabled、キーボード操作、a11y、モバイル/デスクトップを確認する。

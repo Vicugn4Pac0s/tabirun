@@ -48,11 +48,7 @@ export function RouteDetail({ route }: RouteDetailProps) {
           <h1 className="min-w-0 break-words text-2xl font-black leading-snug md:text-[2rem]">
             {route.title}
           </h1>
-          <Button
-            asChild
-            variant="ghost"
-            className="h-10 shrink-0 rounded-lg px-3 text-muted-foreground shadow-none hover:text-foreground aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
-          >
+          <Button asChild variant="ghost" className="shrink-0">
             <Link
               href={`/routes/${route.id}/details`}
               aria-disabled={isDeleting}
@@ -67,9 +63,8 @@ export function RouteDetail({ route }: RouteDetailProps) {
           <Button
             type="button"
             variant="ghost"
-            size="icon"
             aria-label={isDeleting ? "削除中..." : "削除する"}
-            className="ml-auto h-10 w-10 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            className="ml-auto shrink-0"
             disabled={isDeleting}
             onClick={() => {
               void remove();
@@ -100,10 +95,7 @@ export function RouteDetail({ route }: RouteDetailProps) {
             aria-label="地図の操作"
             className="absolute inset-x-3 top-3 z-10 flex flex-wrap gap-2 sm:inset-x-4 sm:top-4"
           >
-            <Button
-              asChild
-              className="h-12 rounded-lg aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
-            >
+            <Button asChild>
               <Link
                 href={`/routes/${route.id}/preview`}
                 aria-disabled={isDeleting}
@@ -114,11 +106,7 @@ export function RouteDetail({ route }: RouteDetailProps) {
                 Street Viewで道を見る
               </Link>
             </Button>
-            <Button
-              asChild
-              variant="outline"
-              className="h-12 rounded-lg border-0 bg-background shadow-md hover:bg-card aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
-            >
+            <Button asChild variant="outline">
               <Link
                 href={`/routes/${route.id}/edit`}
                 aria-disabled={isDeleting}

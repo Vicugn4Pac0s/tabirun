@@ -12,9 +12,8 @@ function RoutePointListItem({ index, onClick }: RoutePointListItemProps) {
   return (
     <Button
       type="button"
-      size="sm"
       variant="outline"
-      className="h-10 w-full px-2"
+      className="w-full"
       aria-label={`地点${index + 1}に移動`}
       onClick={() => {
         onClick?.(index);

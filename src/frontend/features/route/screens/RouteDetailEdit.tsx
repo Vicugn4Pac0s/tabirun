@@ -5,7 +5,6 @@ import { GuardedLink } from "~/frontend/providers/GuardedLink";
 import { NavigationGuardProvider } from "~/frontend/providers/NavigationGuardProvider";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { FormField } from "~/frontend/components/app-ui/FormField";
-import { PrimaryButton } from "~/frontend/components/app-ui/PrimaryButton";
 import { Button } from "~/frontend/components/ui/button";
 import { Input } from "~/frontend/components/ui/input";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
@@ -61,21 +60,17 @@ export function RouteDetailEdit({ route }: RouteDetailEditProps) {
             )}
           </FormField>
           <div className="flex flex-wrap gap-3">
-            <PrimaryButton
-              type="submit"
-              className="text-sm font-medium"
-              disabled={isSaving || !canSave}
-            >
+            <Button size="lg" type="submit" disabled={isSaving || !canSave}>
               {isSaving
                 ? "保存中..."
                 : route.status === "draft"
                   ? "完了"
                   : "保存"}
-            </PrimaryButton>
+            </Button>
             <Button
               type="button"
               variant="outline"
-              className="h-12 rounded-lg shadow-none"
+              size="lg"
               disabled={isSaving}
               onClick={() => {
                 void editMap();
