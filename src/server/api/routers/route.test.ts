@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TRPCError } from "@trpc/server";
 import { encode } from "@googlemaps/polyline-codec";
-import { and, desc, eq, gt, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "~/server/db";
 import { directionPreviewCache, routes } from "~/server/db/schema";
 import {
@@ -726,7 +726,7 @@ describe("route.createDraft", () => {
     expect(updateSet).not.toHaveBeenCalledWith(
       expect.objectContaining({ distanceMeters: 1 }),
     );
-    expect(transaction).toHaveBeenCalledOnce();
+    expect(transaction).toHaveBeenCalledTimes(2);
   });
 
   it("上限到達時もルートを保存し、直線として扱う", async () => {
@@ -863,7 +863,7 @@ describe("route.updatePoints", () => {
     expect(incrementQuota).toHaveBeenCalledOnce();
     expect(select).toHaveBeenCalledTimes(2);
     expect(lock).toHaveBeenCalledOnce();
-    expect(transaction).toHaveBeenCalledOnce();
+    expect(transaction).toHaveBeenCalledTimes(2);
   });
 
   it("地点変更後の計算失敗時も変更は保存し、旧経路は残さない", async () => {
@@ -1040,10 +1040,7 @@ describe.each(["createDraft", "updatePoints"] as const)(
           gt(directionPreviewCache.expiresAt, now),
         ),
       );
-      expect(remove).toHaveBeenCalledWith(directionPreviewCache);
-      expect(removeWhere).toHaveBeenCalledWith(
-        lte(directionPreviewCache.expiresAt, now),
-      );
+      expect(remove).not.toHaveBeenCalled();
       expect(computeRoute).not.toHaveBeenCalled();
       expect(incrementQuota).not.toHaveBeenCalled();
       expect(hasQuotaRemaining).not.toHaveBeenCalled();
@@ -1101,6 +1098,47 @@ describe.each(["createDraft", "updatePoints"] as const)(
     });
   },
 );
+
+describe("プレビュー参照の失敗", () => {
+  it.each(["createDraft", "updatePoints", "getById"] as const)(
+    "%sは参照失敗でもトランザクションを続け、通常計算へ進む",
+    async (operation) => {
+      const secret = "relation tabirun_direction_preview_cache does not exist";
+      previewLimit.mockRejectedValue(new Error(secret));
+      const errorSpy = vi
+        .spyOn(console, "error")
+        .mockImplementation(() => undefined);
+      try {
+        if (operation === "createDraft") {
+          await expect(createCaller().createDraft({ points })).resolves.toEqual(
+            { id: 1 },
+          );
+        } else if (operation === "updatePoints") {
+          await expect(
+            createCaller().updatePoints({
+              id: 1,
+              points: [...points, { lat: 37, lng: 137 }],
+            }),
+          ).resolves.toBeUndefined();
+        } else {
+          lock.mockResolvedValue([routeWithoutCache]);
+          await expect(
+            createCaller().getById({ id: 1 }),
+          ).resolves.toMatchObject({ direction: { distanceMeters: 1500 } });
+        }
+        expect(computeRoute).toHaveBeenCalledOnce();
+        expect(remove).not.toHaveBeenCalled();
+        expect(errorSpy).toHaveBeenCalledWith(
+          "direction preview cache read failed",
+          "Error",
+        );
+        expect(JSON.stringify(errorSpy.mock.calls)).not.toContain(secret);
+      } finally {
+        errorSpy.mockRestore();
+      }
+    },
+  );
+});
 
 describe("route.complete", () => {
   it("プレビューがあっても経路計算もキャッシュ参照もしない", async () => {

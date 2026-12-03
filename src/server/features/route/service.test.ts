@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TRPCError } from "@trpc/server";
 import { encode } from "@googlemaps/polyline-codec";
-import { and, eq, gt, lte, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "~/server/db";
 import { directionPreviewCache, routes } from "~/server/db/schema";
 import { ensureRouteDirection } from "./service";
@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   selectLimit: vi.fn(),
   remove: vi.fn(),
   removeWhere: vi.fn(),
+  transaction: vi.fn(),
   hasQuotaRemaining: vi.fn(),
   incrementQuota: vi.fn(),
   computeRoute: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock("~/server/db", () => ({
     update: mocks.update,
     select: mocks.select,
     delete: mocks.remove,
+    transaction: mocks.transaction,
   },
 }));
 vi.mock("~/server/quota/service", () => ({
@@ -80,6 +82,9 @@ beforeEach(() => {
   mocks.selectLimit.mockResolvedValue([]);
   mocks.remove.mockReturnValue({ where: mocks.removeWhere });
   mocks.removeWhere.mockResolvedValue(undefined);
+  mocks.transaction.mockImplementation(
+    async (callback: (tx: typeof db) => Promise<unknown>) => callback(db),
+  );
   mocks.computeRoute.mockResolvedValue({
     encodedPolyline: savedRoute.encodedPolyline,
     distanceMeters: 1500,
@@ -429,9 +434,7 @@ describe("プレビューキャッシュの使い回し", () => {
         gt(directionPreviewCache.expiresAt, now),
       ),
     );
-    expect(mocks.removeWhere).toHaveBeenCalledWith(
-      lte(directionPreviewCache.expiresAt, now),
-    );
+    expect(mocks.remove).not.toHaveBeenCalled();
     expect(mocks.set).toHaveBeenCalledWith(
       expect.objectContaining({
         directionCalculatedAt: previewCalculatedAt,
@@ -490,6 +493,42 @@ describe("プレビューキャッシュの使い回し", () => {
     expect(mocks.computeRoute).not.toHaveBeenCalled();
     expect(mocks.incrementQuota).not.toHaveBeenCalled();
     expect(mocks.hasQuotaRemaining).not.toHaveBeenCalled();
+  });
+
+  it("プレビュー参照が失敗してもトランザクションを続け、通常計算へ進む", async () => {
+    const secret = "relation tabirun_direction_preview_cache does not exist";
+    let lookedUpInsideSavepoint = false;
+    mocks.transaction.mockImplementation(
+      async (callback: (tx: typeof db) => Promise<unknown>) => {
+        lookedUpInsideSavepoint = true;
+        return callback(db);
+      },
+    );
+    mocks.selectLimit.mockImplementation(() => {
+      if (!lookedUpInsideSavepoint) {
+        throw new Error("preview lookup ran outside the savepoint");
+      }
+      throw new Error(secret);
+    });
+    const errorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    try {
+      const result = await ensureRouteDirection(db, "owner", route);
+      expect(result.direction?.distanceMeters).toBe(1500);
+      expect(result.direction?.directionSource).toBe("routes_api");
+      expect(mocks.computeRoute).toHaveBeenCalledOnce();
+      expect(mocks.incrementQuota).toHaveBeenCalledOnce();
+      expect(mocks.update).toHaveBeenCalledOnce();
+      expect(mocks.remove).not.toHaveBeenCalled();
+      expect(errorSpy).toHaveBeenCalledExactlyOnceWith(
+        "direction preview cache read failed",
+        "Error",
+      );
+      expect(JSON.stringify(errorSpy.mock.calls)).not.toContain(secret);
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 
   it("プレビューが無く残数もなければ直線にする", async () => {

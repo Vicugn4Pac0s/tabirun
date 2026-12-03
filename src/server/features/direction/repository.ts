@@ -14,10 +14,11 @@ import {
 } from "~/server/features/direction/domain";
 
 type RoutePoints = DirectionInput["routePoints"];
-type PreviewCacheDb = Pick<typeof db, "delete" | "insert" | "select">;
+type PreviewCacheWriteDb = Pick<typeof db, "delete" | "insert">;
+type PreviewCacheReadDb = Pick<typeof db, "select">;
 
 async function deleteExpiredDirectionPreviews(
-  database: PreviewCacheDb,
+  database: PreviewCacheWriteDb,
   now: Date,
 ) {
   await database
@@ -31,7 +32,7 @@ async function deleteExpiredDirectionPreviews(
  * 経路として保存できない応答は書かない。書き込み失敗はログに残し、例外にしない。
  */
 export async function saveDirectionPreview(
-  database: PreviewCacheDb,
+  database: PreviewCacheWriteDb,
   userId: string,
   input: DirectionInput,
   direction: GoogleRouteDirection,
@@ -78,15 +79,14 @@ export async function saveDirectionPreview(
 
 /**
  * 同一ユーザーの未期限切れプレビューを返す。無ければnull。
- * 参照時に期限切れ行を削除する。他ユーザーの行や、地点が違う行は返さない。
+ * 期限は expires_at が現在時刻より後かで判定する。他ユーザーの行は返さない。
  */
 export async function findReusableDirectionPreview(
-  database: PreviewCacheDb,
+  database: PreviewCacheReadDb,
   userId: string,
   points: RoutePoints,
   now: Date,
 ): Promise<SavedRouteDirection | null> {
-  await deleteExpiredDirectionPreviews(database, now);
   const pointsHash = getRoutePointsHash(points);
   const [row] = await database
     .select()

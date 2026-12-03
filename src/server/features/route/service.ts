@@ -32,7 +32,7 @@ import type { routes } from "~/server/db/schema";
 
 type RouteDirectionDb = Pick<
   typeof db,
-  "query" | "insert" | "update" | "select" | "delete"
+  "query" | "insert" | "update" | "select" | "delete" | "transaction"
 >;
 type RouteForDirection = Omit<typeof routes.$inferSelect, "points"> & {
   points: RouteCreateDraftInput["points"];
@@ -176,7 +176,7 @@ export async function deleteRoute(
 
 /**
  * 保存済み経路、同一ユーザーの未期限切れプレビュー、新規計算の順で経路を保存する。
- * プレビューは取得時の計算日時を引き継ぎ、残数確認より先に使う。残数不足でプレビューがなければ直線にする。
+ * プレビュー参照の失敗はキャッシュミスとして計算へ進む。取得時の計算日時を引き継ぎ、残数確認より先に使う。
  * 呼出側でロックした同じトランザクションを使う。所有者不一致・保存0件はNOT_FOUND。
  */
 export async function ensureRouteDirection(
@@ -193,7 +193,18 @@ export async function ensureRouteDirection(
   const reusable = getReusableRouteDirection(route, points, now);
   if (reusable) return { direction: reusable, directionErrorCode: null };
 
-  const preview = await findReusableDirectionPreview(tx, userId, points, now);
+  // 同一トランザクションのSQL失敗はPostgresがtxを中断する。SAVEPOINT内に閉じ、失敗はキャッシュミスにする。
+  let preview: SavedRouteDirection | null = null;
+  try {
+    preview = await tx.transaction((inner) =>
+      findReusableDirectionPreview(inner, userId, points, now),
+    );
+  } catch (error) {
+    console.error(
+      "direction preview cache read failed",
+      error instanceof Error ? error.name : "unknown",
+    );
+  }
   if (preview) {
     const updated = await saveOwnedRouteDirection(
       tx,
