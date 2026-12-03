@@ -63,6 +63,12 @@ export const paceSchema = userInitialProfileSchema.shape.pace;
 export type UserInitialProfileInput = z.infer<typeof userInitialProfileSchema>;
 
 export const userProfileUpdateSchema = userInitialProfileSchema
+  .extend({
+    birthDate: userInitialProfileSchema.shape.birthDate.nullable(),
+    gender: genderSchema.nullable(),
+    height: userInitialProfileSchema.shape.height.nullable(),
+    weight: userInitialProfileSchema.shape.weight.nullable(),
+  })
   .partial()
   .refine(
     (value) => Object.values(value).some((field) => field !== undefined),

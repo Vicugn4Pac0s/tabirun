@@ -60,7 +60,7 @@ export function getProfileFormInitialValues(
     NonNullable<Awaited<ReturnType<typeof getUserProfileSettings>>>,
     "birthDate" | "gender" | "pace" | "height" | "weight"
   >,
-): UserProfileUpdateInput {
+): Partial<UserInitialProfileInput> {
   return {
     birthDate: profile.birthDate ?? undefined,
     gender: getProfileGender(profile.gender),

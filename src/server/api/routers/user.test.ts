@@ -70,6 +70,33 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("user router", () => {
+  it.each(["birthDate", "gender", "height", "weight"] as const)(
+    "%s のnullを本人の列に保存し、未指定列を維持する",
+    async (field) => {
+      await createCaller().updateProfile({ [field]: null });
+      const values = set.mock.calls[0]?.[0];
+      if (!values) throw new Error("set was not called");
+      const query = drizzle
+        .mock()
+        .update(users)
+        .set(values)
+        .where(eq(users.id, "owner"))
+        .toSQL();
+      expect(query.params).toEqual([null, "owner"]);
+      expect(values).not.toHaveProperty("profileCompletedAt");
+      expect(where).toHaveBeenCalledWith(eq(users.id, "owner"));
+    },
+  );
+  it("ペースのnullをDB更新前に拒否する", async () => {
+    await expect(
+      createCaller().updateProfile({
+        // @ts-expect-error API境界で不正なnullを拒否することを確認する。
+        pace: null,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it("本人のプロフィールを指定した列で取得し、存在しなければ null を返す", async () => {
     expect(await createCaller().getCurrent()).toEqual(profile);
     expect(findFirst).toHaveBeenCalledWith({

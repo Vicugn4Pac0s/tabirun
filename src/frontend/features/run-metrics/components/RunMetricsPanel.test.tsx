@@ -42,6 +42,9 @@ describe("RunMetricsPanel", () => {
     expect(screen.getByText("00:26:00")).toBeInTheDocument();
     expect(screen.getByText("消費カロリー")).toBeInTheDocument();
     expect(screen.getByText("343")).toBeInTheDocument();
+    expect(
+      screen.queryByText("体重未設定のため 60kg で計算"),
+    ).not.toBeInTheDocument();
     const user = userEvent.setup();
     const paceSelect = screen.getByRole("combobox", { name: "ペース" });
     expect(screen.getByLabelText("ペース")).toBe(paceSelect);
@@ -98,16 +101,23 @@ describe("RunMetricsPanel", () => {
     );
   });
 
-  it("体重未設定時は既定値の60kgで計算する", () => {
-    render(
-      <RunMetricsPanel
-        distanceMeters={5200}
-        isLoading={false}
-        pace="5:00"
-        onPaceChange={vi.fn()}
-      />,
-    );
+  it.each([null, undefined])(
+    "体重未設定時は既定値の60kgで計算する (%s)",
+    (weightKg) => {
+      render(
+        <RunMetricsPanel
+          weightKg={weightKg}
+          distanceMeters={5200}
+          isLoading={false}
+          pace="5:00"
+          onPaceChange={vi.fn()}
+        />,
+      );
 
-    expect(screen.getByText("343")).toBeInTheDocument();
-  });
+      expect(screen.getByText("343")).toBeInTheDocument();
+      expect(
+        screen.getByText("体重未設定のため 60kg で計算"),
+      ).toBeInTheDocument();
+    },
+  );
 });

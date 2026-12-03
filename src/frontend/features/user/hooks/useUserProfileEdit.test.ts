@@ -40,6 +40,9 @@ describe("useUserProfileEdit", () => {
         }),
     );
     const { result, rerender } = renderHook(() => useUserProfileEdit(profile));
+    act(() =>
+      result.current.form.setValue("weight", 61, { shouldDirty: true }),
+    );
     let pending: Promise<void> | undefined;
     act(() => {
       pending = result.current.save();
@@ -65,12 +68,16 @@ describe("useUserProfileEdit", () => {
   });
   it("失敗後と入力エラー後にガードを解除して再送信できる", async () => {
     const { result } = renderHook(() => useUserProfileEdit(profile));
-    act(() => result.current.form.setValue("height", -1));
+    act(() =>
+      result.current.form.setValue("height", -1, { shouldDirty: true }),
+    );
     await act(async () => {
       await result.current.save();
     });
     expect(saveApi).not.toHaveBeenCalled();
-    act(() => result.current.form.setValue("height", 170));
+    act(() =>
+      result.current.form.setValue("height", 171, { shouldDirty: true }),
+    );
     saveApi.mockRejectedValueOnce(new Error("failure"));
     await act(async () => {
       await result.current.save();

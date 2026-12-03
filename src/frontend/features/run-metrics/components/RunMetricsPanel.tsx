@@ -67,6 +67,11 @@ export function RunMetricsPanel({
                 unit="kcal"
                 className="text-2xl leading-8"
               />
+              {weightKg == null && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  体重未設定のため 60kg で計算
+                </p>
+              )}
             </dd>
           </div>
         </dl>

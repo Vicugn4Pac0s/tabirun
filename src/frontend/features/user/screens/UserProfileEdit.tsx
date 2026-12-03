@@ -13,10 +13,10 @@ import type { UserProfileUpdateInput } from "~/shared/schemas";
 
 type UserProfileEditProps = { initialValues: UserProfileUpdateInput };
 
-const toOptionalString = (value: string) => (value === "" ? undefined : value);
+const toNullableString = (value: string) => (value === "" ? null : value);
 
-const toOptionalNumber = (value: string) =>
-  value === "" ? undefined : Number(value);
+const toNullableNumber = (value: string) =>
+  value === "" ? null : Number(value);
 
 /**
  * プロフィールの編集フォームとホームへのリンクを表示する。
@@ -32,8 +32,9 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
   const { field: gender } = useController({ control, name: "gender" });
   const { field: pace } = useController({ control, name: "pace" });
   // zodResolverはパスのないフォーム全体のエラーを空文字キーに格納する。
-  const formError = Object.entries(errors).find(([field]) => field === "")?.[1]
-    ?.message;
+  const formError =
+    Object.entries(errors).find(([field]) => field === "")?.[1]?.message ??
+    errors.root?.message;
 
   return (
     <section>
@@ -61,7 +62,7 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
               type="date"
               disabled={isUpdating}
               {...register("birthDate", {
-                setValueAs: toOptionalString,
+                setValueAs: toNullableString,
               })}
             />
           )}
@@ -72,9 +73,11 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
             <Selectbox
               {...fieldProps}
               onBlur={gender.onBlur}
-              items={genderOptions}
-              value={gender.value}
-              onValueChange={gender.onChange}
+              items={[{ value: "unset", label: "未設定" }, ...genderOptions]}
+              value={gender.value ?? "unset"}
+              onValueChange={(value) =>
+                gender.onChange(value === "unset" ? null : value)
+              }
               placeholder="選択してください"
               className="w-full"
               disabled={isUpdating}
@@ -105,7 +108,7 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
                 inputMode="numeric"
                 disabled={isUpdating}
                 {...register("height", {
-                  setValueAs: toOptionalNumber,
+                  setValueAs: toNullableNumber,
                 })}
               />
             )}
@@ -120,7 +123,7 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
                 inputMode="numeric"
                 disabled={isUpdating}
                 {...register("weight", {
-                  setValueAs: toOptionalNumber,
+                  setValueAs: toNullableNumber,
                 })}
               />
             )}
