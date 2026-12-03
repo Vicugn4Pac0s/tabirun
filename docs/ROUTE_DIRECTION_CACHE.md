@@ -15,7 +15,7 @@ Issue #32 の経路計算結果は、取得から29日（696時間）経過し�
 - `direction_calculated_at`
 - `direction_points_hash`
 
-ルート自体、タイトル、利用者が登録した `points`、所有者、作成日・更新日は変更しない。SQLによる更新なので、Drizzleのアプリ側の `$onUpdate` も実行されない。計算日時がNULLの既存ルートは対象外。APIの保存処理では、計算日時を含めた結果を同時に保存する。
+ルート自体、タイトル、利用者が登録した `points`、所有者、作成日・更新日は変更しない。SQLによる更新なので、Drizzleのアプリ側の `$onUpdate` も実行されない。計算日時がNULLの既存ルートは対象外。APIの保存処理では、計算日時を含めた結果を同時に保存する。`draft` の行を期限で削除する処理は、このジョブでは行わない。別ジョブの手順は [DRAFT_ROUTE_CLEANUP.md](./DRAFT_ROUTE_CLEANUP.md) を参照する。
 
 ## 導入
 
