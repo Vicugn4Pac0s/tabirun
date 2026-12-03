@@ -1,9 +1,9 @@
 "use client";
-import type { UserProfileUpdateInput } from "~/shared/schemas";
+import type { UserInitialProfileInput } from "~/shared/schemas";
 import { useUserInitialProfile } from "~/frontend/features/user/hooks/useUserInitialProfile";
 import { InitialProfileForm } from "~/frontend/features/user/components/InitialProfileForm";
 type UserInitialProfileProps = {
-  initialValues: UserProfileUpdateInput;
+  initialValues: Partial<UserInitialProfileInput>;
 };
 /**
  * 初期プロフィールの入力と保存を表示する。

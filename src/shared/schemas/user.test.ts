@@ -26,13 +26,15 @@ describe("user profile schemas", () => {
   );
 
   it.each(["invalid", "", "MALE", "male ", null, 1])(
-    "選択肢以外の性別 %s を初回設定と更新で拒否する",
+    "性別 %s を初回設定では拒否し、更新ではnullのみ許可する",
     (gender) => {
       expect(
         userInitialProfileSchema.safeParse({ ...initialProfile, gender })
           .success,
       ).toBe(false);
-      expect(userProfileUpdateSchema.safeParse({ gender }).success).toBe(false);
+      expect(userProfileUpdateSchema.safeParse({ gender }).success).toBe(
+        gender === null,
+      );
     },
   );
 
@@ -234,16 +236,18 @@ describe("プロフィールの入力制約と日本語エラー", () => {
     },
   );
 
-  it.each(invalidFields.filter(({ value }) => value !== undefined))(
-    "更新の$field=$valueに日本語エラーを返す",
-    ({ field, value, message }) => {
-      const result = userProfileUpdateSchema.safeParse({ [field]: value });
-      expect(result.success).toBe(false);
-      expect(
-        result.error?.issues.find((issue) => issue.path[0] === field)?.message,
-      ).toBe(message);
-    },
-  );
+  it.each(
+    invalidFields.filter(
+      ({ field, value }) =>
+        value !== undefined && (value !== null || field === "pace"),
+    ),
+  )("更新の$field=$valueに日本語エラーを返す", ({ field, value, message }) => {
+    const result = userProfileUpdateSchema.safeParse({ [field]: value });
+    expect(result.success).toBe(false);
+    expect(
+      result.error?.issues.find((issue) => issue.path[0] === field)?.message,
+    ).toBe(message);
+  });
 
   it.each([
     { birthDate: "1900-01-01" },
@@ -302,5 +306,24 @@ describe("プロフィールの入力制約と日本語エラー", () => {
     expect(
       userProfileUpdateSchema.safeParse({ birthDate: "2026-11-16" }).success,
     ).toBe(true);
+  });
+});
+
+describe("プロフィールの空欄への更新", () => {
+  it.each(["birthDate", "gender", "height", "weight"])(
+    "%s はnullを変更として受け入れる",
+    (field) => {
+      expect(userProfileUpdateSchema.safeParse({ [field]: null }).success).toBe(
+        true,
+      );
+      expect(
+        userProfileUpdateSchema.safeParse({ [field]: undefined }).success,
+      ).toBe(false);
+    },
+  );
+  it("ペースのnullは拒否する", () => {
+    expect(userProfileUpdateSchema.safeParse({ pace: null }).success).toBe(
+      false,
+    );
   });
 });

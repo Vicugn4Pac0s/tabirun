@@ -20,10 +20,22 @@ export function useUserProfileEdit(initialValues: UserProfileUpdateInput) {
     resolver: zodResolver(userProfileUpdateSchema),
     defaultValues: initialValues,
   });
+  const { dirtyFields } = form.formState;
   const submitting = useRef(false);
   const submit = form.handleSubmit(async (values) => {
+    const changes: UserProfileUpdateInput = {};
+    if (dirtyFields.birthDate) changes.birthDate = values.birthDate;
+    if (dirtyFields.gender) changes.gender = values.gender;
+    if (dirtyFields.pace) changes.pace = values.pace;
+    if (dirtyFields.height) changes.height = values.height;
+    if (dirtyFields.weight) changes.weight = values.weight;
+    const result = userProfileUpdateSchema.safeParse(changes);
+    if (!result.success) {
+      form.setError("root", { message: "1つ以上の項目を入力してください" });
+      return;
+    }
     try {
-      await updateUserProfile(values);
+      await updateUserProfile(result.data);
     } catch {
       toast.error(
         "プロフィールを更新できませんでした。時間をおいて再度お試しください。",

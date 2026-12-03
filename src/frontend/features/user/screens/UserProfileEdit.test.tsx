@@ -1,7 +1,16 @@
 import type { UserProfileUpdateInput } from "~/shared/schemas";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { UserProfileEdit } from "./UserProfileEdit";
 
 const { save, push, refresh, success, error } = vi.hoisted(() => ({
@@ -34,7 +43,60 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+beforeAll(() => {
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
+    configurable: true,
+    value: vi.fn(),
+  });
+});
+afterAll(() => {
+  Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+});
+
 describe("UserProfileEdit", () => {
+  it("変更なし・元に戻した入力では保存せず、既存のエラーを表示する", async () => {
+    const user = userEvent.setup();
+    render(<UserProfileEdit initialValues={profile} />);
+    await user.click(screen.getByRole("button", { name: "保存する" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "1つ以上の項目を入力してください",
+    );
+    const weight = screen.getByRole("spinbutton", { name: "体重(kg)" });
+    await user.clear(weight);
+    await user.type(weight, "60");
+    await user.click(screen.getByRole("button", { name: "保存する" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "1つ以上の項目を入力してください",
+    );
+    expect(save).not.toHaveBeenCalled();
+  });
+  it("4項目を空にして保存し、変更していないペースを送信しない", async () => {
+    const user = userEvent.setup();
+    render(<UserProfileEdit initialValues={profile} />);
+    await user.clear(screen.getByLabelText("生年月日"));
+    await user.clear(screen.getByRole("spinbutton", { name: "身長(cm)" }));
+    await user.clear(screen.getByRole("spinbutton", { name: "体重(kg)" }));
+    screen.getByRole("combobox", { name: "性別" }).focus();
+    await user.keyboard("{ArrowDown}");
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "男性" })).toHaveFocus(),
+    );
+    await user.keyboard("{Home}");
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "未設定" })).toHaveFocus(),
+    );
+    await user.keyboard("{Enter}");
+    await user.click(screen.getByRole("button", { name: "保存する" }));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith({
+        birthDate: null,
+        gender: null,
+        height: null,
+        weight: null,
+      }),
+    );
+  });
+
   it("全項目undefinedでは保存ボタン直前にエラーを表示し、入力後に保存できる", async () => {
     const user = userEvent.setup();
     render(
@@ -71,11 +133,12 @@ describe("UserProfileEdit", () => {
   it("保存成功時に通知し、ホームへ戻って表示を更新する", async () => {
     const user = userEvent.setup();
     render(<UserProfileEdit initialValues={profile} />);
+    await user.clear(screen.getByRole("spinbutton", { name: "体重(kg)" }));
     await user.click(screen.getByRole("button", { name: "保存する" }));
     await waitFor(() =>
       expect(success).toHaveBeenCalledWith("プロフィールを更新しました。"),
     );
-    expect(save).toHaveBeenCalledWith(profile);
+    expect(save).toHaveBeenCalledWith({ weight: null });
     expect(push).toHaveBeenCalledWith("/");
     expect(refresh).toHaveBeenCalledOnce();
     expect(error).not.toHaveBeenCalled();
@@ -87,6 +150,7 @@ describe("UserProfileEdit", () => {
     save.mockRejectedValueOnce(new Error("server detail"));
     const user = userEvent.setup();
     render(<UserProfileEdit initialValues={profile} />);
+    await user.clear(screen.getByRole("spinbutton", { name: "体重(kg)" }));
     await user.click(screen.getByRole("button", { name: "保存する" }));
     await waitFor(() =>
       expect(error).toHaveBeenCalledWith(
@@ -97,6 +161,7 @@ describe("UserProfileEdit", () => {
     expect(refresh).not.toHaveBeenCalled();
     expect(success).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "保存する" })).toBeEnabled();
+    await user.clear(screen.getByRole("spinbutton", { name: "体重(kg)" }));
     await user.click(screen.getByRole("button", { name: "保存する" }));
     await waitFor(() =>
       expect(success).toHaveBeenCalledWith("プロフィールを更新しました。"),
@@ -115,6 +180,7 @@ describe("UserProfileEdit", () => {
     );
     const user = userEvent.setup();
     render(<UserProfileEdit initialValues={profile} />);
+    await user.clear(screen.getByRole("spinbutton", { name: "体重(kg)" }));
     await user.click(screen.getByRole("button", { name: "保存する" }));
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "更新中..." })).toBeDisabled(),
@@ -151,8 +217,8 @@ describe("UserProfileEdit", () => {
     expect(error).not.toHaveBeenCalled();
   });
   it.each([
-    ["身長(cm)", "170.5", "身長は整数で入力してください", "170"],
-    ["体重(kg)", "60.5", "体重は整数で入力してください", "60"],
+    ["身長(cm)", "170.5", "身長は整数で入力してください", "171"],
+    ["体重(kg)", "60.5", "体重は整数で入力してください", "61"],
   ])(
     "%s の小数を切り捨てず、整数に直すと保存できる",
     async (label, decimal, message, integer) => {
@@ -170,7 +236,11 @@ describe("UserProfileEdit", () => {
       await user.clear(input);
       await user.type(input, integer);
       await user.click(screen.getByRole("button", { name: "保存する" }));
-      await waitFor(() => expect(save).toHaveBeenCalledWith(profile));
+      await waitFor(() =>
+        expect(save).toHaveBeenCalledWith({
+          [label === "身長(cm)" ? "height" : "weight"]: Number(integer),
+        }),
+      );
     },
   );
 });
