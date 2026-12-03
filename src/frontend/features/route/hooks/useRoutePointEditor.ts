@@ -114,6 +114,7 @@ export function useRoutePointEditor(
     clearUndoHistory,
     isSubmitting,
     togglePoint,
+    selectedPoint,
     setSelectedPoint,
     isSelectedPointRegistered,
     canTogglePoint,

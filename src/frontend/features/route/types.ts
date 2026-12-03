@@ -4,5 +4,6 @@ export type RouteMapMarker = {
   label: string;
   title: string;
   color?: string;
+  isSelected?: boolean;
   onClick?: () => void;
 };

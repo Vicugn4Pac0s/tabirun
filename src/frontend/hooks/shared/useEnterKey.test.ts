@@ -7,6 +7,36 @@ afterEach(() => {
 });
 
 describe("useEnterKey", () => {
+  it("再描画で再購読せず、最新のコールバックを使い、無効化と破棄で解除する", () => {
+    const add = vi.spyOn(window, "addEventListener");
+    const remove = vi.spyOn(window, "removeEventListener");
+    const first = vi.fn();
+    const latest = vi.fn();
+    const { rerender, unmount } = renderHook(
+      ({ onEnter, enabled }) => useEnterKey(onEnter, { enabled }),
+      { initialProps: { onEnter: first, enabled: true } },
+    );
+    const keydownAdds = () =>
+      add.mock.calls.filter(([event]) => event === "keydown");
+    const keydownRemoves = () =>
+      remove.mock.calls.filter(([event]) => event === "keydown");
+    expect(keydownAdds()).toHaveLength(1);
+    rerender({ onEnter: latest, enabled: true });
+    expect(keydownAdds()).toHaveLength(1);
+    expect(keydownRemoves()).toHaveLength(0);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(first).not.toHaveBeenCalled();
+    expect(latest).toHaveBeenCalledOnce();
+    rerender({ onEnter: latest, enabled: false });
+    expect(keydownRemoves()).toHaveLength(1);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    expect(latest).toHaveBeenCalledOnce();
+    rerender({ onEnter: latest, enabled: true });
+    unmount();
+    expect(keydownRemoves()).toHaveLength(2);
+    add.mockRestore();
+    remove.mockRestore();
+  });
   it("Enter キー押下時に onEnter を呼ぶ", () => {
     const onEnter = vi.fn();
 

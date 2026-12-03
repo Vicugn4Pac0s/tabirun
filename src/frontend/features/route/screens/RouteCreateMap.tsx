@@ -1,5 +1,6 @@
 "use client";
 
+import { STREET_VIEW_UNAVAILABLE_MESSAGE } from "../constants";
 import { useRef, useState } from "react";
 import { RouteDraftDialog } from "../components/RouteDraftDialog";
 import { ActionsDropdownMenu } from "~/frontend/components/app-ui/ActionsDropdownMenu";
@@ -11,7 +12,10 @@ import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunM
 import { useRunEstimateInputs } from "~/frontend/features/run-metrics/hooks/useRunEstimateInputs";
 import { useRoutePolylinePath } from "~/frontend/features/googlemap/hooks/useRoutePolylinePath";
 
-import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
+import {
+  GoogleMapProvider,
+  useStreetViewState,
+} from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
 import { useRouteCreateMap } from "../hooks/useRouteCreateMap";
 import { RouteMapLayout } from "../components/RouteMapLayout";
@@ -40,6 +44,7 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
     undo,
     reset,
     confirmDiscard,
+    selectedPoint,
     setSelectedPoint,
     isSelectedPointRegistered,
     canTogglePoint,
@@ -54,7 +59,8 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
   const [panelOpen, setPanelOpen] = useState(false);
   const [draftsOpen, setDraftsOpen] = useState(false);
   const actionsTriggerRef = useRef<HTMLButtonElement>(null);
-  const moveToPoint = useMoveStreetView({ onError: toast.error });
+  const { unavailable } = useStreetViewState();
+  const moveToPoint = useMoveStreetView();
   return (
     <NavigationGuardProvider
       confirmNavigation={() => !isSaving && confirmDiscard()}
@@ -78,10 +84,17 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
               position: point,
               label: String(index + 1),
               title: `地点 ${index + 1}`,
+              isSelected:
+                !unavailable &&
+                point.lat === selectedPoint?.lat &&
+                point.lng === selectedPoint?.lng,
             }))}
             isLoading={isLoading}
-            onPointClick={(point) => {
-              void moveToPoint(point);
+            onPointClick={async (point) => {
+              const moved = await moveToPoint(point);
+              if (!moved) {
+                toast.error(STREET_VIEW_UNAVAILABLE_MESSAGE);
+              }
             }}
           >
             <RouteStreetViewMarker />
@@ -139,29 +152,36 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
           warningMessage && <WarningBanner>{warningMessage}</WarningBanner>
         }
         bottomContent={
-          <RouteControls
-            pointType={isSelectedPointRegistered ? "delete" : "add"}
-            canTogglePoint={canTogglePoint}
-            onTogglePoint={toggleSelectedPoint}
-            leftButton={
-              <SubActionButton
-                type="undo"
-                label="1つ戻す"
-                disabled={!canUndo || isSaving}
-                onClick={undo}
-              />
-            }
-            rightButton={
-              <SubActionButton
-                type="save"
-                label={isSaving ? "保存中..." : "詳細入力へ"}
-                disabled={!canSave || isSaving}
-                onClick={() => {
-                  void save();
-                }}
-              />
-            }
-          />
+          <div className="flex w-full max-w-80 flex-col items-center gap-4">
+            {points.length < 2 && (
+              <p className="rounded-md bg-background px-3 py-2 text-xs text-foreground shadow-sm">
+                保存するには2地点以上を登録してください。
+              </p>
+            )}
+            <RouteControls
+              pointType={isSelectedPointRegistered ? "delete" : "add"}
+              canTogglePoint={canTogglePoint && !unavailable}
+              onTogglePoint={toggleSelectedPoint}
+              leftButton={
+                <SubActionButton
+                  type="undo"
+                  label="1つ戻す"
+                  disabled={!canUndo || isSaving}
+                  onClick={undo}
+                />
+              }
+              rightButton={
+                <SubActionButton
+                  type="save"
+                  label={isSaving ? "保存中..." : "詳細入力へ"}
+                  disabled={!canSave || isSaving}
+                  onClick={() => {
+                    void save();
+                  }}
+                />
+              }
+            />
+          </div>
         }
         panelContent={
           <RunMetricsPanel
