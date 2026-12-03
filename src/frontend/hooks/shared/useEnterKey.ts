@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 type UseEnterKeyOptions = {
   enabled?: boolean;
@@ -19,6 +19,11 @@ export const useEnterKey = (
 ) => {
   const { enabled = true, preventDefault = true } = options;
 
+  const onEnterRef = useRef(onEnter);
+  useEffect(() => {
+    onEnterRef.current = onEnter;
+  }, [onEnter]);
+
   useEffect(() => {
     if (!enabled) return;
 
@@ -30,12 +35,12 @@ export const useEnterKey = (
         e.preventDefault();
       }
 
-      onEnter();
+      onEnterRef.current();
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [onEnter, enabled, preventDefault]);
+  }, [enabled, preventDefault]);
 };

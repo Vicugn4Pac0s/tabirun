@@ -87,6 +87,7 @@ export function RouteMapCanvas({
               label={marker.label}
               title={marker.title}
               color={marker.color}
+              isSelected={marker.isSelected}
               onClick={
                 marker.onClick ??
                 (onPointClick

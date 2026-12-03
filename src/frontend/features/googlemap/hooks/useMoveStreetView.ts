@@ -24,24 +24,22 @@ function getDistanceMeters(
   return 2 * earthRadiusMeters * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-type UseMoveStreetViewOptions = {
-  onError?: (message: string) => void;
-};
+export type MoveStreetViewResult = "not_ready" | "unavailable" | "moved";
 
 /**
  * 指定地点付近のStreet Viewへ移動する非同期関数を返す。GoogleMapProvider内で使う。
- * 返した関数は未初期化・候補なし・候補が30m超・取得や表示の失敗時はfalse、表示を更新したらtrueを返す。
- * 候補なし・30m超・例外発生時は利用不可状態を立ててonErrorを通知し、移動成功時に解除する。
+ * 返した関数は未初期化ならnot_ready、候補なし・30m超・取得や表示の失敗ならunavailable、移動成功ならmovedを返す。
+ * 候補なし・30m超・例外時は利用不可状態を立て、移動成功時に解除する。通知は呼出側で行う。
  */
-export const useMoveStreetView = ({
-  onError,
-}: UseMoveStreetViewOptions = {}) => {
+export const useMoveStreetView = () => {
   const { streetViewRef, setStreetViewUnavailable } = useGoogleMap();
 
   const moveStreetView = useCallback(
-    async (position: google.maps.LatLng | google.maps.LatLngLiteral) => {
+    async (
+      position: google.maps.LatLng | google.maps.LatLngLiteral,
+    ): Promise<MoveStreetViewResult> => {
       if (!streetViewRef.current || typeof window === "undefined") {
-        return false;
+        return "not_ready";
       }
 
       try {
@@ -83,18 +81,15 @@ export const useMoveStreetView = ({
           streetViewRef.current.setPosition(resolvedPosition);
           streetViewRef.current.setVisible(true);
           setStreetViewUnavailable(false);
-          return true;
+          return "moved";
         }
       } catch {
-        // 取得・表示の例外も、候補なしと同じ失敗通知へまとめる。
+        // 取得・表示の例外も、候補なしと同じ利用不可として扱う。
       }
       setStreetViewUnavailable(true);
-      onError?.(
-        "この地点ではStreet Viewを表示できません。道路沿いなど、Street Viewに対応した地点を選んでください。",
-      );
-      return false;
+      return "unavailable";
     },
-    [onError, setStreetViewUnavailable, streetViewRef],
+    [setStreetViewUnavailable, streetViewRef],
   );
 
   return moveStreetView;

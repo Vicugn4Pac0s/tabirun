@@ -43,14 +43,14 @@ describe("useRoutePointEditor 地点上限", () => {
     expect(result.current.canTogglePoint).toBe(false);
     await act(async () => result.current.setSelectedPoint(point));
     expect(result.current.canTogglePoint).toBe(true);
-    expect(result.current.isSelectedPointRegistered).toBe(false);
+    expect(result.current.isSelectedPointInRoute).toBe(false);
     await act(async () => result.current.toggleSelectedPoint());
     expect(result.current.points).toEqual([point]);
-    expect(result.current.isSelectedPointRegistered).toBe(true);
+    expect(result.current.isSelectedPointInRoute).toBe(true);
     await act(async () => result.current.toggleSelectedPoint());
     expect(result.current.points).toEqual([]);
     await act(async () => result.current.undo());
-    expect(result.current.isSelectedPointRegistered).toBe(true);
+    expect(result.current.isSelectedPointInRoute).toBe(true);
   });
 
   it.each([false, true])(
@@ -65,7 +65,7 @@ describe("useRoutePointEditor 地点上限", () => {
         : { lat: 37, lng: 137 };
       const { result } = renderHook(() => useRoutePointEditor({ points }));
       await act(async () => result.current.setSelectedPoint(selected));
-      expect(result.current.isSelectedPointRegistered).toBe(registered);
+      expect(result.current.isSelectedPointInRoute).toBe(registered);
       expect(result.current.canTogglePoint).toBe(registered);
       await act(async () => result.current.toggleSelectedPoint());
       expect(result.current.points).toHaveLength(registered ? 26 : 27);

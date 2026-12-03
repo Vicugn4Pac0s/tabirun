@@ -73,14 +73,14 @@ export function useRoutePointEditor(
     });
   };
 
-  const isSelectedPointRegistered = points.some(
+  const isSelectedPointInRoute = points.some(
     (point) =>
       point.lat === selectedPoint?.lat && point.lng === selectedPoint?.lng,
   );
   const canTogglePoint =
     !isEditingDisabled &&
     selectedPoint !== null &&
-    (isSelectedPointRegistered || points.length < ROUTE_POINTS_MAX);
+    (isSelectedPointInRoute || points.length < ROUTE_POINTS_MAX);
   const toggleSelectedPoint = () => {
     if (canTogglePoint && selectedPoint) togglePoint(selectedPoint);
   };
@@ -114,8 +114,9 @@ export function useRoutePointEditor(
     clearUndoHistory,
     isSubmitting,
     togglePoint,
+    selectedPoint,
     setSelectedPoint,
-    isSelectedPointRegistered,
+    isSelectedPointInRoute,
     canTogglePoint,
     toggleSelectedPoint,
     reset,
