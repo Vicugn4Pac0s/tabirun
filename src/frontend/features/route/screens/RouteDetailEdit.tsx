@@ -1,7 +1,7 @@
 "use client";
 
 import type { RouterOutputs } from "~/trpc/react";
-import { GuardedLink } from "~/frontend/providers/GuardedLink";
+import { BackLink } from "~/frontend/components/app-ui/BackLink";
 import { NavigationGuardProvider } from "~/frontend/providers/NavigationGuardProvider";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { FormField } from "~/frontend/components/app-ui/FormField";
@@ -35,13 +35,12 @@ export function RouteDetailEdit({ route }: RouteDetailEditProps) {
   return (
     <NavigationGuardProvider confirmNavigation={confirmNavigation}>
       <section className="space-y-6">
-        <GuardedLink
+        <BackLink
           href={route.status === "draft" ? "/" : `/routes/${route.id}`}
-          className="inline-block font-medium underline"
-          aria-disabled={isSaving}
+          disabled={isSaving}
         >
-          {route.status === "draft" ? "ホームへ戻る" : "ルートに戻る"}
-        </GuardedLink>
+          {route.status === "draft" ? "ホームへ戻る" : "ルート詳細に戻る"}
+        </BackLink>
         <h1 className="text-2xl font-semibold">ルートの詳細を入力</h1>
         {warning && <WarningBanner>{warning}</WarningBanner>}
         <form

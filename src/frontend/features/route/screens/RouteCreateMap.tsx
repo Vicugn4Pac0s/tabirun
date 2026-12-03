@@ -114,7 +114,7 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
             <div className="flex items-center gap-2">
               <RouteBackLink
                 href="/"
-                label="登録ルートに戻る"
+                label="ホームへ戻る"
                 disabled={isSaving}
               />
               <RouteMenuButton

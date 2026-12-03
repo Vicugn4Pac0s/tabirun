@@ -1,3 +1,4 @@
+import { DefaultLayout } from "~/app/_components/DefaultLayout";
 import { TRPCError } from "@trpc/server";
 import { SessionProvider } from "next-auth/react";
 import { notFound } from "next/navigation";
@@ -19,9 +20,9 @@ export default async function RouteEditPage({ params }: RouteEditPageProps) {
   const state = await getProtectedPageState();
   if (state.status !== "ready") {
     return (
-      <main>
+      <DefaultLayout>
         <ProtectedPageFallback state={state} />
-      </main>
+      </DefaultLayout>
     );
   }
 

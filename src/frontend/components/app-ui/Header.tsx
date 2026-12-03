@@ -9,7 +9,7 @@ type HeaderProps = {
 /** トップへのロゴリンクと、右側に渡された操作を表示する。 */
 export function Header({ children }: HeaderProps) {
   return (
-    <header className="bg-white">
+    <header className="bg-background">
       <PageContainer>
         <div className="flex min-h-16 items-center justify-between gap-4 md:min-h-20 md:gap-6">
           <Link

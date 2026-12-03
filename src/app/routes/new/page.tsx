@@ -1,3 +1,4 @@
+import { DefaultLayout } from "~/app/_components/DefaultLayout";
 import { SessionProvider } from "next-auth/react";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
 import { RouteCreateMap } from "~/frontend/features/route/screens/RouteCreateMap";
@@ -8,9 +9,9 @@ export default async function RouteCreatePage() {
   const state = await getProtectedPageState();
   if (state.status !== "ready") {
     return (
-      <main>
+      <DefaultLayout>
         <ProtectedPageFallback state={state} />
-      </main>
+      </DefaultLayout>
     );
   }
 

@@ -33,7 +33,7 @@ describe("RouteDetailEditの戻りリンク", () => {
       "href",
       "/",
     );
-    expect(screen.queryByRole("link", { name: "ルートに戻る" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "ルート詳細に戻る" })).toBeNull();
     expect(screen.queryByRole("link", { name: "ルート作成に戻る" })).toBeNull();
   });
 
@@ -49,10 +49,9 @@ describe("RouteDetailEditの戻りリンク", () => {
         }}
       />,
     );
-    expect(screen.getByRole("link", { name: "ルートに戻る" })).toHaveAttribute(
-      "href",
-      "/routes/42",
-    );
+    expect(
+      screen.getByRole("link", { name: "ルート詳細に戻る" }),
+    ).toHaveAttribute("href", "/routes/42");
     expect(screen.queryByRole("link", { name: "ホームへ戻る" })).toBeNull();
   });
 });

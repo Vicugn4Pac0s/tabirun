@@ -1,3 +1,4 @@
+import { mapOverlayButtonVariants } from "~/frontend/components/styles/mapOverlayButtonVariants";
 import { ChevronLeft } from "lucide-react";
 import { GuardedLink } from "~/frontend/providers/GuardedLink";
 
@@ -22,7 +23,7 @@ export function RouteBackLink({
       onClick={(event) => {
         if (disabled) event.preventDefault();
       }}
-      className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-background text-primary shadow-md transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+      className={mapOverlayButtonVariants()}
     >
       <ChevronLeft className="h-5 w-5" aria-hidden="true" />
     </GuardedLink>

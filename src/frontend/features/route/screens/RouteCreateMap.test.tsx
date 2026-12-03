@@ -230,7 +230,7 @@ describe("RouteCreateMap", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const user = userEvent.setup();
     render(<RouteCreateMap defaultCenter={defaultCenter} />);
-    const back = screen.getByRole("link", { name: "登録ルートに戻る" });
+    const back = screen.getByRole("link", { name: "ホームへ戻る" });
     expect(back).toHaveAttribute("href", "/");
     await user.click(back);
     expect(confirm).not.toHaveBeenCalled();
@@ -267,7 +267,7 @@ describe("RouteCreateMap", () => {
     );
     await user.click(screen.getByRole("button", { name: "地点を追加" }));
     await user.click(screen.getByRole("button", { name: "詳細入力へ" }));
-    const back = screen.getByRole("link", { name: "登録ルートに戻る" });
+    const back = screen.getByRole("link", { name: "ホームへ戻る" });
     expect(back).toHaveAttribute("aria-disabled", "true");
     expect(back).toHaveAttribute("tabindex", "-1");
     await user.click(back);
@@ -277,7 +277,7 @@ describe("RouteCreateMap", () => {
     });
     await waitFor(() =>
       expect(
-        screen.getByRole("link", { name: "登録ルートに戻る" }),
+        screen.getByRole("link", { name: "ホームへ戻る" }),
       ).not.toHaveAttribute("aria-disabled"),
     );
   });
@@ -291,9 +291,7 @@ describe("RouteCreateMap", () => {
     expect(
       screen.getByRole("heading", { name: "ルートを作成" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("link", { name: "ホームへ戻る" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText("ホームへ戻る")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "作成途中のルート" }),
     ).not.toBeInTheDocument();

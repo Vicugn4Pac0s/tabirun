@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "~/frontend/components/app-ui/BackLink";
 import { signIn } from "next-auth/react";
 import { useState } from "react";
 import { Button } from "~/frontend/components/ui/button";
@@ -45,9 +45,7 @@ export function Login() {
       >
         {isSigningIn ? "ログイン中..." : "Googleでログイン"}
       </Button>
-      <Link href="/" className="inline-block font-medium underline">
-        ホームへ戻る
-      </Link>
+      <BackLink href="/">ホームへ戻る</BackLink>
     </section>
   );
 }

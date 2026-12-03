@@ -35,9 +35,9 @@ export function RouteCard({ route, pace }: RouteCardProps) {
         />
       </div>
       <div className="mt-3 md:mt-4">
-        <h3 className="break-words text-base font-black leading-snug md:text-xl">
+        <h2 className="break-words text-base font-black leading-snug md:text-xl">
           {route.title}
-        </h3>
+        </h2>
         <div className="mt-3 space-y-2 font-inter tabular-nums md:mt-4 md:flex md:flex-wrap md:items-baseline md:justify-between md:gap-3 md:space-y-0">
           <p>
             <strong className="text-2xl font-black italic leading-none text-primary md:text-[2rem]">
