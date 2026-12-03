@@ -5,7 +5,7 @@ const meta = {
   title: "Features/Route/RouteBackLink",
   component: RouteBackLink,
   parameters: { layout: "centered" },
-  args: { href: "/", label: "登録ルートに戻る" },
+  args: { href: "/", label: "ホームへ戻る" },
 } satisfies Meta<typeof RouteBackLink>;
 export default meta;
 type Story = StoryObj<typeof meta>;

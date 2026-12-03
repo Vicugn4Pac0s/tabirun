@@ -20,7 +20,7 @@ export function ProtectedPageFallback({ state }: ProtectedPageFallbackProps) {
   }
   return (
     <PageContainer size="narrow">
-      <div className="flex min-h-screen items-center py-10">
+      <div className="flex min-h-[calc(100dvh-4rem)] items-center py-10 md:min-h-[calc(100dvh-5rem)]">
         <UserInitialProfile initialValues={state.initialValues} />
       </div>
     </PageContainer>

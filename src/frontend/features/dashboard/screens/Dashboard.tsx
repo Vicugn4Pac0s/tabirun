@@ -65,7 +65,7 @@ export function Dashboard() {
                 className="mx-auto mb-4 h-8 w-8 text-muted-foreground"
                 aria-hidden="true"
               />
-              <h3 className="font-bold">最初のルートを作ってみましょう</h3>
+              <h2 className="font-bold">最初のルートを作ってみましょう</h2>
               <p className="mb-6 mt-2 text-sm text-muted-foreground">
                 地図とStreet
                 Viewで道を確認しながら、自分だけのコースを作れます。

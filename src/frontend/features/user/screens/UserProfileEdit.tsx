@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "~/frontend/components/app-ui/BackLink";
 import { useController } from "react-hook-form";
 import { Selectbox } from "~/frontend/components/app-ui/Selectbox";
 import PaceSelect from "~/frontend/features/pace/components/PaceSelect";
@@ -42,12 +42,7 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
         <h1 className="text-2xl font-semibold md:text-[2rem]">
           プロフィールを編集
         </h1>
-        <Link
-          href="/"
-          className="self-start text-sm text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 md:self-auto"
-        >
-          ← 登録ルートに戻る
-        </Link>
+        <BackLink href="/">ホームへ戻る</BackLink>
       </header>
       <form
         className="space-y-6"

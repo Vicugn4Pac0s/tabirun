@@ -142,9 +142,10 @@ describe("UserProfileEdit", () => {
     expect(push).toHaveBeenCalledWith("/");
     expect(refresh).toHaveBeenCalledOnce();
     expect(error).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("link", { name: /登録ルートに戻る/ }),
-    ).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: /ホームへ戻る/ })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
   it("保存失敗を処理して画面を残し、再送信できる", async () => {
     save.mockRejectedValueOnce(new Error("server detail"));

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BackLink } from "~/frontend/components/app-ui/BackLink";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "~/frontend/components/ui/button";
 import type { RouterOutputs } from "~/trpc/react";
@@ -36,12 +37,7 @@ export function RouteDetail({ route }: RouteDetailProps) {
   );
   return (
     <section className="space-y-8">
-      <Link
-        href="/"
-        className="inline-block text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
-      >
-        ホームへ戻る
-      </Link>
+      <BackLink href="/">ホームへ戻る</BackLink>
       <header className="min-w-0 space-y-2">
         <p className="text-sm text-muted-foreground">保存済みルート</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

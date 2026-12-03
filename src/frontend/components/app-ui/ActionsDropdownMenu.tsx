@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps, ReactNode, Ref } from "react";
+import { mapOverlayButtonVariants } from "~/frontend/components/styles/mapOverlayButtonVariants";
 import { MoreHorizontal } from "lucide-react";
 import {
   DropdownMenu,
@@ -35,11 +36,11 @@ export function ActionsDropdownMenu({
         <button
           ref={ref}
           type="button"
-          className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-background text-foreground shadow-md transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 disabled:cursor-not-allowed disabled:opacity-40"
+          className={mapOverlayButtonVariants()}
           aria-label={ariaLabel}
           disabled={disabled}
         >
-          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" onCloseAutoFocus={onCloseAutoFocus}>

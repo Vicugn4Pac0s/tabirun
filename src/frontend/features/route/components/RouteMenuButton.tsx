@@ -2,6 +2,7 @@
 
 import { PanelBottom, PanelRight } from "lucide-react";
 import { forwardRef, type ComponentPropsWithoutRef } from "react";
+import { mapOverlayButtonVariants } from "~/frontend/components/styles/mapOverlayButtonVariants";
 import { cn } from "~/frontend/lib/utils";
 
 type RouteMenuButtonProps = Omit<
@@ -22,10 +23,7 @@ const RouteMenuButton = forwardRef<HTMLButtonElement, RouteMenuButtonProps>(
       <button
         ref={ref}
         type="button"
-        className={cn(
-          "inline-flex h-12 items-center justify-center gap-3 whitespace-nowrap rounded-lg bg-background px-3 shadow-md transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 disabled:cursor-not-allowed disabled:opacity-40",
-          className,
-        )}
+        className={cn(mapOverlayButtonVariants({ size: "auto" }), className)}
         aria-label="メニューを開く"
         {...props}
       >
