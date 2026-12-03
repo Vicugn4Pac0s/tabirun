@@ -1,3 +1,4 @@
+import type { MoveStreetViewResult } from "~/frontend/features/googlemap/hooks/useMoveStreetView";
 import type { ComponentProps } from "react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -16,7 +17,9 @@ vi.mock("sonner", () => ({ toast: { error: errorToast, success: vi.fn() } }));
 const { directionsQuery, moveStreetView } = vi.hoisted(() => ({
   directionsQuery: vi.fn(),
   moveStreetView:
-    vi.fn<(point: google.maps.LatLngLiteral) => Promise<boolean>>(),
+    vi.fn<
+      (point: google.maps.LatLngLiteral) => Promise<MoveStreetViewResult>
+    >(),
 }));
 vi.mock("~/frontend/features/googlemap/api/useGoogleMapDirectionQuery", () => ({
   useGoogleMapDirectionQuery: directionsQuery,
@@ -126,7 +129,7 @@ const setMobileViewport = () => {
 };
 beforeEach(() => {
   vi.clearAllMocks();
-  moveStreetView.mockResolvedValue(true);
+  moveStreetView.mockResolvedValue("moved");
   vi.stubGlobal(
     "matchMedia",
     vi.fn(() => ({ matches: false })),
@@ -288,7 +291,7 @@ describe("RoutePreviewMap", () => {
     expect(directionsQuery).not.toHaveBeenCalled();
   });
   it("経路警告はbannerに残し、初回の下見失敗はtoastで通知しない", async () => {
-    moveStreetView.mockResolvedValueOnce(false);
+    moveStreetView.mockResolvedValueOnce("unavailable");
     const user = userEvent.setup();
     const failedRoute = {
       ...route,
@@ -312,8 +315,20 @@ describe("RoutePreviewMap", () => {
     expect(errorToast).not.toHaveBeenCalled();
   });
 
+  it.each(["not_ready", "moved"] as const)(
+    "地図クリックの結果が%sなら非対応toastを出さない",
+    async (result) => {
+      moveStreetView.mockResolvedValueOnce(result);
+      const user = userEvent.setup();
+      render(<RoutePreviewMap route={route} />);
+      await user.click(screen.getByRole("button", { name: "地図を選択" }));
+      expect(moveStreetView).toHaveBeenCalledWith({ lat: 36, lng: 136 });
+      expect(errorToast).not.toHaveBeenCalled();
+    },
+  );
+
   it("地図クリックでの下見失敗をtoastで通知する", async () => {
-    moveStreetView.mockResolvedValueOnce(false);
+    moveStreetView.mockResolvedValueOnce("unavailable");
     const user = userEvent.setup();
     render(<RoutePreviewMap route={route} />);
     await user.click(screen.getByRole("button", { name: "地図を選択" }));

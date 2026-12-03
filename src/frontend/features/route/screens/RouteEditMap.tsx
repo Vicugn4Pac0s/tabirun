@@ -84,8 +84,8 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
             isLoading={isLoading}
             fitToRoute
             onPointClick={async (point) => {
-              const moved = await moveToPoint(point);
-              if (!moved) {
+              const result = await moveToPoint(point);
+              if (result === "unavailable") {
                 toast.error(STREET_VIEW_UNAVAILABLE_MESSAGE);
               }
             }}
