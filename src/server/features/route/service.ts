@@ -25,11 +25,15 @@ import {
   toSavedGoogleRouteDirection,
   type SavedRouteDirection,
 } from "~/server/features/direction/domain";
+import { findReusableDirectionPreview } from "~/server/features/direction/repository";
 import { tryGetDirection } from "~/server/features/direction/service";
 import { hasQuotaRemaining } from "~/server/quota/service";
 import type { routes } from "~/server/db/schema";
 
-type RouteDirectionDb = Pick<typeof db, "query" | "insert" | "update">;
+type RouteDirectionDb = Pick<
+  typeof db,
+  "query" | "insert" | "update" | "select" | "delete" | "transaction"
+>;
 type RouteForDirection = Omit<typeof routes.$inferSelect, "points"> & {
   points: RouteCreateDraftInput["points"];
 };
@@ -171,9 +175,9 @@ export async function deleteRoute(
 }
 
 /**
- * 経路を再利用または計算・保存する。残数不足は直線、通信・保存値検証の失敗はエラーコードで返す。
- * 呼出側で取得・ロック（新規作成はINSERT）した行と同じトランザクションを使う。
- * 所有者不一致・保存0件はNOT_FOUND。入力地点が不正な場合も例外になる。
+ * 保存済み経路、同一ユーザーの未期限切れプレビュー、新規計算の順で経路を保存する。
+ * プレビュー参照の失敗はキャッシュミスとして計算へ進む。取得時の計算日時を引き継ぎ、残数確認より先に使う。
+ * 呼出側でロックした同じトランザクションを使う。所有者不一致・保存0件はNOT_FOUND。
  */
 export async function ensureRouteDirection(
   tx: RouteDirectionDb,
@@ -185,8 +189,32 @@ export async function ensureRouteDirection(
 > {
   if (route.createdById !== userId) throw new TRPCError({ code: "NOT_FOUND" });
   const points = route.points;
-  const reusable = getReusableRouteDirection(route, points, new Date());
+  const now = new Date();
+  const reusable = getReusableRouteDirection(route, points, now);
   if (reusable) return { direction: reusable, directionErrorCode: null };
+
+  // 同一トランザクションのSQL失敗はPostgresがtxを中断する。SAVEPOINT内に閉じ、失敗はキャッシュミスにする。
+  let preview: SavedRouteDirection | null = null;
+  try {
+    preview = await tx.transaction((inner) =>
+      findReusableDirectionPreview(inner, userId, points, now),
+    );
+  } catch (error) {
+    console.error(
+      "direction preview cache read failed",
+      error instanceof Error ? error.name : "unknown",
+    );
+  }
+  if (preview) {
+    const updated = await saveOwnedRouteDirection(
+      tx,
+      userId,
+      route.id,
+      preview,
+    );
+    if (updated.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
+    return { direction: preview, directionErrorCode: null };
+  }
 
   const quotaCheckedAt = new Date();
   const quotaRemaining = await hasQuotaRemaining(tx, userId, "direction");

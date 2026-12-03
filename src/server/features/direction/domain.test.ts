@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createStraightLineDirection,
+  DIRECTION_PREVIEW_CACHE_TTL_MS,
   toSavedGoogleRouteDirection,
   getReusableRouteDirection,
   getRoutePointsHash,
@@ -24,6 +25,12 @@ const snapshot: RouteDirectionSnapshot = {
   directionCalculatedAt: now,
   directionPointsHash: getRoutePointsHash(points),
 };
+
+describe("DIRECTION_PREVIEW_CACHE_TTL_MS", () => {
+  it("プレビューの保持期間は1時間", () => {
+    expect(DIRECTION_PREVIEW_CACHE_TTL_MS).toBe(60 * 60 * 1000);
+  });
+});
 
 describe("getRoutePointsHash", () => {
   it("座標のプロパティ順序によらず同じhashを生成する", () => {
