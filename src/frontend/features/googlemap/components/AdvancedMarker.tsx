@@ -5,6 +5,7 @@ interface AdvancedMarkerProps {
   map: google.maps.Map | null;
   position: google.maps.LatLngLiteral;
   title?: string;
+  zIndex?: number;
   children: ReactNode;
   onClick?: (e: google.maps.MapMouseEvent) => void;
   onMouseOver?: EventListener;
@@ -13,12 +14,13 @@ interface AdvancedMarkerProps {
 
 /**
  * 子要素を地図上のマーカーへ描画し、マーカーとイベントの生成・破棄を管理する。
- * 表示内容の更新はReactに任せ、地図の変更時だけマーカーを再生成する。
+ * 表示内容の更新はReactに任せ、地図の変更時だけマーカーを再生成する。描画順は既定で0に揃える。
  */
 const AdvancedMarker = ({
   map,
   position,
   title = "",
+  zIndex = 0,
   children,
   onClick,
   onMouseOver,
@@ -61,6 +63,13 @@ const AdvancedMarker = ({
 
     marker.title = title;
   }, [map, content, title]);
+
+  useEffect(() => {
+    const marker = markerRef.current;
+    if (!marker) return;
+
+    marker.zIndex = zIndex;
+  }, [map, content, zIndex]);
 
   useEffect(() => {
     const marker = markerRef.current;
