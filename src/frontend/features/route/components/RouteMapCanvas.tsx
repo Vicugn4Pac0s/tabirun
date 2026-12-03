@@ -75,7 +75,11 @@ export function RouteMapCanvas({
           <Polyline
             map={map}
             path={path}
-            options={{ strokeColor: "#F97360", strokeWeight: 4 }}
+            options={{
+              strokeColor: "#F97360",
+              strokeWeight: 4,
+              clickable: false,
+            }}
           />
         )}
         {!isLoading &&

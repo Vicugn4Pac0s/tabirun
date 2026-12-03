@@ -16,6 +16,7 @@ type MarkerMock = {
   content: HTMLElement;
   position?: google.maps.LatLngLiteral;
   title: string;
+  zIndex?: number;
   addListener: ReturnType<typeof vi.fn>;
 };
 
@@ -84,6 +85,36 @@ afterEach(() => {
 });
 
 describe("AdvancedMarker", () => {
+  it("描画順を既定0に揃え、更新や地図変更時も指定値を反映する", () => {
+    const { rerender } = render(
+      <AdvancedMarker map={map} position={position}>
+        地点
+      </AdvancedMarker>,
+    );
+    expect(markers[0]?.zIndex).toBe(0);
+    rerender(
+      <AdvancedMarker map={map} position={position} zIndex={1}>
+        地点
+      </AdvancedMarker>,
+    );
+    expect(markers[0]?.zIndex).toBe(1);
+    expect(markerConstructor).toHaveBeenCalledOnce();
+    const nextMap = {} as google.maps.Map;
+    rerender(
+      <AdvancedMarker map={nextMap} position={position} zIndex={1}>
+        地点
+      </AdvancedMarker>,
+    );
+    expect(markers[0]?.map).toBeNull();
+    expect(markers[1]?.zIndex).toBe(1);
+    rerender(
+      <AdvancedMarker map={nextMap} position={position}>
+        地点
+      </AdvancedMarker>,
+    );
+    expect(markers[1]?.zIndex).toBe(0);
+    expect(markerConstructor).toHaveBeenCalledTimes(2);
+  });
   it("同じ値のpositionで再描画しても位置とタイトルを書き込まず、変更した値だけ反映する", () => {
     const { rerender } = render(
       <AdvancedMarker map={map} position={{ lat: 35, lng: 135 }} title="地点1">
