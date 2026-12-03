@@ -18,9 +18,10 @@ SELECT cron.schedule(
   $cleanup$
     DELETE FROM public.tabirun_route
     -- 作成直後の下書きは updated_at が NULL のため、created_at で期限を判定する。
-    -- 暦月やDSTに左右されない 30 × 24 時間で判定する。
+    -- 列は UTC で保存した timestamp without time zone なので、UTC の壁時計から 30 × 24 時間を引く。
     WHERE status = 'draft'
-      AND coalesce(updated_at, created_at) <= CURRENT_TIMESTAMP - INTERVAL '720 hours';
+      AND coalesce(updated_at, created_at)
+        <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') - INTERVAL '720 hours';
   $cleanup$
 );
 

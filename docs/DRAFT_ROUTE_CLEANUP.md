@@ -9,13 +9,13 @@ Issue #141 のルート下書きは、最終更新から30日（720時間）経�
 `public.tabirun_route` のうち、次を両方満たす行を `DELETE` する。
 
 - `status = 'draft'`
-- `coalesce(updated_at, created_at) <= CURRENT_TIMESTAMP - INTERVAL '720 hours'`
+- `coalesce(updated_at, created_at) <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') - INTERVAL '720 hours'`
 
 作成直後の下書きは、アプリの更新時だけ `updated_at` を埋めるため `updated_at` が `NULL` になる。その行は `created_at` で期限を判定する。`updated_at` がある行は `updated_at` を使う。30日は暦月ではなく 30 × 24 時間とし、月の日数やDSTで期間の長さが変わらないようにする。
 
 `status = 'completed'` の行は、更新日時が古くても削除しない。所有者では絞り込まない。登録後の実行は、全利用者の期限を超えた下書きを削除する。現時点では `tabirun_route` を参照する子テーブルはなく、削除はこの表の行だけが対象である。
 
-`updated_at` と `created_at` はタイムゾーンなしの `timestamp` である。Supabase のセッションタイムゾーンは UTC を前提にする。
+`updated_at` と `created_at` はタイムゾーンなしの `timestamp` で、UTC の壁時計として保存する。期限は `(CURRENT_TIMESTAMP AT TIME ZONE 'UTC')` から 720 時間を引いた `timestamp` と比較する。両辺がタイムゾーンなしなので、セッションの TimeZone は結果に影響しない。
 
 ## 導入
 
@@ -62,7 +62,8 @@ LIMIT 14;
 SELECT count(*) AS overdue_drafts
 FROM public.tabirun_route
 WHERE status = 'draft'
-  AND coalesce(updated_at, created_at) <= CURRENT_TIMESTAMP - INTERVAL '720 hours';
+  AND coalesce(updated_at, created_at)
+    <= (CURRENT_TIMESTAMP AT TIME ZONE 'UTC') - INTERVAL '720 hours';
 ```
 
 実行直後は 0 件が正常である。次回実行の前には、前回成功後に期限を超えた下書きが残ることがある。件数が実行をまたいで増え続ける場合は失敗を疑う。件数だけを確認し、タイトルや登録地点はログへ出さない。
