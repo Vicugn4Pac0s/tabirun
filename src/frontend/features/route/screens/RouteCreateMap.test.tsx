@@ -155,6 +155,9 @@ vi.mock("~/frontend/features/googlemap/components/StreetView", async () => {
     },
   };
 });
+vi.mock("../components/RouteStreetViewMarker", () => ({
+  RouteStreetViewMarker: () => <span data-testid="street-view-marker" />,
+}));
 vi.mock("../components/RoutePointMarker", () => ({
   default: ({ label, title }: { label: string; title: string }) => (
     <span role="img" aria-label={title}>
@@ -304,13 +307,16 @@ describe("RouteCreateMap", () => {
         screen.getByRole("region", { name: "Street Viewで下見" }),
       ).queryByRole("button", { name: "地点を追加" }),
     ).not.toBeInTheDocument();
+    expect(screen.getByTestId("street-view-marker")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "地点を追加" }));
+    expect(screen.queryByTestId("street-view-marker")).not.toBeInTheDocument();
     expect(
       screen.getByRole("status", { name: "ルートの地点数" }),
     ).toHaveTextContent("地点 1 / 27");
     await user.click(
       screen.getByRole("button", { name: "Street Viewを次の地点へ" }),
     );
+    expect(screen.getByTestId("street-view-marker")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "地点を追加" }));
     expect(
       screen.queryByText("保存するには2地点以上を登録してください。"),

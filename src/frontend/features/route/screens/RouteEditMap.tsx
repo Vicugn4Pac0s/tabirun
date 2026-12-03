@@ -51,7 +51,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
     confirmDiscard,
     selectedPoint,
     setSelectedPoint,
-    isSelectedPointRegistered,
+    isSelectedPointInRoute,
     canTogglePoint,
     toggleSelectedPoint,
   } = editor;
@@ -90,7 +90,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
               }
             }}
           >
-            <RouteStreetViewMarker />
+            {!isSelectedPointInRoute && <RouteStreetViewMarker />}
           </RouteMapCanvas>
         }
         streetViewContent={
@@ -148,7 +148,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
               </p>
             )}
             <RouteControls
-              pointType={isSelectedPointRegistered ? "delete" : "add"}
+              pointType={isSelectedPointInRoute ? "delete" : "add"}
               canTogglePoint={canTogglePoint && !unavailable}
               onTogglePoint={toggleSelectedPoint}
               leftButton={
