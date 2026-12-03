@@ -130,6 +130,9 @@ vi.mock("~/frontend/features/googlemap/components/StreetView", async () => {
     },
   };
 });
+vi.mock("../components/RouteStreetViewMarker", () => ({
+  RouteStreetViewMarker: () => <span data-testid="street-view-marker" />,
+}));
 vi.mock("../components/RoutePointMarker", () => ({
   default: ({ label, title }: { label: string; title: string }) => (
     <span role="img" aria-label={title}>
@@ -222,7 +225,9 @@ describe("RouteEditMap", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const user = userEvent.setup();
     render(<RouteEditMap route={route} />);
+    expect(screen.queryByTestId("street-view-marker")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "地点を削除" }));
+    expect(screen.getByTestId("street-view-marker")).toBeInTheDocument();
     const back = screen.getByRole("link", { name: "ルート詳細に戻る" });
     back.focus();
     await user.keyboard("{Enter}");

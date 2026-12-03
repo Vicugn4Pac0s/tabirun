@@ -20,6 +20,22 @@ afterEach(() => {
 });
 
 describe("RoutePointMarker", () => {
+  it("選択中は大きさと枠を強調し、読み上げ名にも選択中を含める", () => {
+    const props = {
+      map: null,
+      position: { lat: 35, lng: 135 },
+      title: "地点 1",
+      label: "1",
+    };
+    const { rerender } = render(<RoutePointMarker {...props} isSelected />);
+    expect(
+      screen.getByRole("img", { name: "地点 1（選択中）" }).firstElementChild,
+    ).toHaveClass("h-10", "w-10", "ring-4");
+    rerender(<RoutePointMarker {...props} />);
+    expect(
+      screen.getByRole("img", { name: "地点 1" }).firstElementChild,
+    ).toHaveClass("h-8", "w-8");
+  });
   it("再描画では同じDOMのラベルと色を更新する", () => {
     const props = { map: null, position: { lat: 35, lng: 135 }, title: "地点" };
     const { rerender } = render(

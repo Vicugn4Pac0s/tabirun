@@ -30,7 +30,10 @@ describe("StreetViewMarker", () => {
     rerender(<StreetViewMarker map={map} position={position} heading={null} />);
     expect(renderMarker).not.toHaveBeenCalled();
     rerender(<StreetViewMarker map={map} position={position} heading={0} />);
-    expect(renderMarker.mock.lastCall?.[0].position).toEqual(position);
+    expect(renderMarker.mock.lastCall?.[0]).toMatchObject({
+      position,
+      zIndex: 1,
+    });
   });
 
   it("同じDOMを維持し、位置と向きの更新を反映する", () => {

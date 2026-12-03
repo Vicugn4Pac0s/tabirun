@@ -75,7 +75,11 @@ export function RouteMapCanvas({
           <Polyline
             map={map}
             path={path}
-            options={{ strokeColor: "#F97360", strokeWeight: 4 }}
+            options={{
+              strokeColor: "#F97360",
+              strokeWeight: 4,
+              clickable: false,
+            }}
           />
         )}
         {!isLoading &&
@@ -87,6 +91,7 @@ export function RouteMapCanvas({
               label={marker.label}
               title={marker.title}
               color={marker.color}
+              isSelected={marker.isSelected}
               onClick={
                 marker.onClick ??
                 (onPointClick

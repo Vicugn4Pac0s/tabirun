@@ -1,5 +1,6 @@
 "use client";
 
+import { STREET_VIEW_UNAVAILABLE_MESSAGE } from "../constants";
 import { useState } from "react";
 import { getRouteMenuLabel } from "../lib/getRouteMenuLabel";
 import type { RouterOutputs } from "~/trpc/react";
@@ -42,7 +43,7 @@ function RoutePreviewMapContent({ route }: RoutePreviewMapProps) {
   const goal = route.points[route.points.length - 1];
   const markers = getRoutePreviewMarkers(start, goal);
   const [panelOpen, setPanelOpen] = useState(false);
-  const moveToPoint = useMoveStreetView({ onError: toast.error });
+  const moveToPoint = useMoveStreetView();
   return (
     <>
       <h1 className="sr-only">{route.title}</h1>
@@ -53,8 +54,11 @@ function RoutePreviewMapContent({ route }: RoutePreviewMapProps) {
             path={direction?.path ?? null}
             markers={markers}
             fitToRoute
-            onPointClick={(point) => {
-              void moveToPoint(point);
+            onPointClick={async (point) => {
+              const result = await moveToPoint(point);
+              if (result === "unavailable") {
+                toast.error(STREET_VIEW_UNAVAILABLE_MESSAGE);
+              }
             }}
           >
             <RouteStreetViewMarker />

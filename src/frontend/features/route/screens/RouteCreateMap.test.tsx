@@ -119,6 +119,9 @@ vi.mock("~/frontend/features/googlemap/components/GoogleMapView", () => ({
 }));
 vi.mock("~/frontend/features/googlemap/components/StreetView", async () => {
   const { useEffect, useRef } = await import("react");
+  const { useGoogleMap } = await import(
+    "~/frontend/features/googlemap/providers/GoogleMapProvider"
+  );
   return {
     default: function MockStreetView({
       onPositionChanged,
@@ -127,22 +130,34 @@ vi.mock("~/frontend/features/googlemap/components/StreetView", async () => {
         toJSON: () => { lat: number; lng: number };
       }) => void;
     }) {
+      const { setStreetViewUnavailable } = useGoogleMap();
       const onInitPosition = useRef(onPositionChanged);
       useEffect(() => {
         onInitPosition.current({ toJSON: () => ({ lat: 35, lng: 135 }) });
       }, []);
       return (
-        <button
-          onClick={() =>
-            onPositionChanged({ toJSON: () => ({ lat: 36, lng: 136 }) })
-          }
-        >
-          Street Viewを次の地点へ
-        </button>
+        <>
+          <button onClick={() => setStreetViewUnavailable(true)}>
+            非対応地点を選択
+          </button>
+          <button onClick={() => setStreetViewUnavailable(false)}>
+            対応地点へ戻る
+          </button>
+          <button
+            onClick={() =>
+              onPositionChanged({ toJSON: () => ({ lat: 36, lng: 136 }) })
+            }
+          >
+            Street Viewを次の地点へ
+          </button>
+        </>
       );
     },
   };
 });
+vi.mock("../components/RouteStreetViewMarker", () => ({
+  RouteStreetViewMarker: () => <span data-testid="street-view-marker" />,
+}));
 vi.mock("../components/RoutePointMarker", () => ({
   default: ({ label, title }: { label: string; title: string }) => (
     <span role="img" aria-label={title}>
@@ -187,6 +202,30 @@ function openDesktopPanel() {
 }
 
 describe("RouteCreateMap", () => {
+  it("非対応地点では以前の選択地点の追加・削除をクリックでもEnterでも実行しない", async () => {
+    const user = userEvent.setup();
+    render(<RouteCreateMap defaultCenter={defaultCenter} />);
+    await user.click(screen.getByRole("button", { name: "非対応地点を選択" }));
+    const add = screen.getByRole("button", { name: "地点を追加" });
+    expect(add).toBeDisabled();
+    await user.click(add);
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(
+      screen.getByRole("status", { name: "ルートの地点数" }),
+    ).toHaveTextContent("地点 0 / 27");
+    await user.click(screen.getByRole("button", { name: "対応地点へ戻る" }));
+    await user.click(screen.getByRole("button", { name: "地点を追加" }));
+    await user.click(screen.getByRole("button", { name: "非対応地点を選択" }));
+    const remove = screen.getByRole("button", { name: "地点を削除" });
+    expect(remove).toBeDisabled();
+    await user.click(remove);
+    fireEvent.keyDown(window, { key: "Enter" });
+    expect(
+      screen.getByRole("status", { name: "ルートの地点数" }),
+    ).toHaveTextContent("地点 1 / 27");
+    await user.click(screen.getByRole("button", { name: "対応地点へ戻る" }));
+    expect(screen.getByRole("button", { name: "地点を削除" })).toBeEnabled();
+  });
   it("左上から一覧へ戻り、未保存なら許可した場合だけ遷移する", async () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
     const user = userEvent.setup();
@@ -261,21 +300,27 @@ describe("RouteCreateMap", () => {
     expect(screen.queryByRole("textbox", { name: "ルート名" })).toBeNull();
     expect(screen.getByRole("button", { name: "詳細入力へ" })).toBeDisabled();
     expect(
-      screen.queryByText("保存するには2地点以上を登録してください。"),
-    ).not.toBeInTheDocument();
+      screen.getByText("保存するには2地点以上を登録してください。"),
+    ).toBeInTheDocument();
     expect(
       within(
         screen.getByRole("region", { name: "Street Viewで下見" }),
       ).queryByRole("button", { name: "地点を追加" }),
     ).not.toBeInTheDocument();
+    expect(screen.getByTestId("street-view-marker")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "地点を追加" }));
+    expect(screen.queryByTestId("street-view-marker")).not.toBeInTheDocument();
     expect(
       screen.getByRole("status", { name: "ルートの地点数" }),
     ).toHaveTextContent("地点 1 / 27");
     await user.click(
       screen.getByRole("button", { name: "Street Viewを次の地点へ" }),
     );
+    expect(screen.getByTestId("street-view-marker")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "地点を追加" }));
+    expect(
+      screen.queryByText("保存するには2地点以上を登録してください。"),
+    ).not.toBeInTheDocument();
     expect(screen.getAllByRole("img")).toHaveLength(2);
     expect(directionsQuery).toHaveBeenLastCalledWith(
       [defaultCenter, { lat: 36, lng: 136 }],

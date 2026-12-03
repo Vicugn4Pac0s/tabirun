@@ -40,7 +40,8 @@ export function StreetViewMarker({
   const radians = (heading * Math.PI) / 180;
 
   return (
-    <AdvancedMarker map={map} position={position} title={title}>
+    // 地点マーカー（既定0）より前面に固定し、画面上の上下位置による重なり順の逆転を防ぐ。
+    <AdvancedMarker map={map} position={position} title={title} zIndex={1}>
       <div
         className="relative"
         style={{ top: center, width: size, height: size }}
