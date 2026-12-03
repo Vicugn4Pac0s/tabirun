@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TRPCError } from "@trpc/server";
 import { encode } from "@googlemaps/polyline-codec";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gt, lte, sql } from "drizzle-orm";
 import { db } from "~/server/db";
-import { routes } from "~/server/db/schema";
+import { directionPreviewCache, routes } from "~/server/db/schema";
 import {
   getRoutePointsHash,
   ROUTE_DIRECTION_CACHE_MAX_AGE_MS,
@@ -26,6 +26,7 @@ const {
   insert,
   insertValues,
   insertReturning,
+  previewLimit,
   hasQuotaRemaining,
   incrementQuota,
   computeRoute,
@@ -44,6 +45,7 @@ const {
   insert: vi.fn(),
   insertValues: vi.fn(),
   insertReturning: vi.fn(),
+  previewLimit: vi.fn(),
   hasQuotaRemaining: vi.fn(),
   incrementQuota: vi.fn(),
   computeRoute: vi.fn(),
@@ -132,7 +134,8 @@ beforeEach(() => {
   findFirst.mockResolvedValue(savedRoute);
   select.mockReturnValue({ from: selectFrom });
   selectFrom.mockReturnValue({ where: selectWhere });
-  selectWhere.mockReturnValue({ for: lock });
+  previewLimit.mockResolvedValue([]);
+  selectWhere.mockReturnValue({ for: lock, limit: previewLimit });
   lock.mockResolvedValue([routeWithCache]);
   update.mockReturnValue({ set: updateSet });
   updateSet.mockReturnValue({ where: updateWhere });
@@ -405,6 +408,7 @@ describe("下書きと分割した更新API", () => {
           distanceMeters: null,
         }),
       );
+      expect(previewLimit).toHaveBeenCalled();
       expect(computeRoute).not.toHaveBeenCalled();
       expect(incrementQuota).not.toHaveBeenCalled();
     },
@@ -715,7 +719,13 @@ describe("route.createDraft", () => {
       expect.any(Function),
     );
     expect(incrementQuota).toHaveBeenCalledOnce();
-    expect(select).not.toHaveBeenCalled();
+    expect(selectFrom).toHaveBeenCalledWith(directionPreviewCache);
+    expect(updateSet).not.toHaveBeenCalledWith(
+      expect.objectContaining({ encodedPolyline: "forged-line" }),
+    );
+    expect(updateSet).not.toHaveBeenCalledWith(
+      expect.objectContaining({ distanceMeters: 1 }),
+    );
     expect(transaction).toHaveBeenCalledOnce();
   });
 
@@ -851,7 +861,7 @@ describe("route.updatePoints", () => {
       expect.any(Function),
     );
     expect(incrementQuota).toHaveBeenCalledOnce();
-    expect(select).toHaveBeenCalledOnce();
+    expect(select).toHaveBeenCalledTimes(2);
     expect(lock).toHaveBeenCalledOnce();
     expect(transaction).toHaveBeenCalledOnce();
   });
@@ -969,3 +979,152 @@ describe.each(["createDraft", "updatePoints"] as const)(
     });
   },
 );
+
+describe.each(["createDraft", "updatePoints"] as const)(
+  "route.%s のプレビュー使い回し",
+  (operation) => {
+    const previewPoints = [...points, { lat: 37, lng: 137 }];
+    const previewCalculatedAt = new Date("2026-11-11T11:30:00.000Z");
+    const previewPolyline = encode(
+      previewPoints.map(({ lat, lng }) => [lat, lng]),
+    );
+
+    function previewCacheRow(
+      savePoints: typeof points,
+      overrides: Partial<typeof directionPreviewCache.$inferSelect> = {},
+    ) {
+      return {
+        userId: "owner",
+        pointsHash: getRoutePointsHash(savePoints),
+        encodedPolyline: encode(savePoints.map(({ lat, lng }) => [lat, lng])),
+        distanceMeters: 1200,
+        duration: "600s",
+        directionSource: "routes_api" as const,
+        directionCalculatedAt: previewCalculatedAt,
+        expiresAt: new Date("2026-11-11T12:30:00.000Z"),
+        ...overrides,
+      };
+    }
+
+    async function save(nextPoints: typeof points) {
+      if (operation === "createDraft") {
+        insertReturning.mockResolvedValue([
+          { ...routeWithoutCache, points: JSON.stringify(nextPoints) },
+        ]);
+        await createCaller().createDraft({ points: nextPoints });
+        return;
+      }
+      await createCaller().updatePoints({ id: 1, points: nextPoints });
+    }
+
+    it("同一地点のプレビューを計算日時ごと保存し、APIも利用回数も呼ばない", async () => {
+      previewLimit.mockResolvedValue([previewCacheRow(previewPoints)]);
+      await save(previewPoints);
+      expect(updateSet).toHaveBeenCalledWith(
+        expect.objectContaining({
+          directionSource: "routes_api",
+          encodedPolyline: previewPolyline,
+          distanceMeters: 1200,
+          duration: "600s",
+          directionCalculatedAt: previewCalculatedAt,
+          directionPointsHash: getRoutePointsHash(previewPoints),
+        }),
+      );
+      expect(selectWhere).toHaveBeenCalledWith(
+        and(
+          eq(directionPreviewCache.userId, "owner"),
+          eq(
+            directionPreviewCache.pointsHash,
+            getRoutePointsHash(previewPoints),
+          ),
+          gt(directionPreviewCache.expiresAt, now),
+        ),
+      );
+      expect(remove).toHaveBeenCalledWith(directionPreviewCache);
+      expect(removeWhere).toHaveBeenCalledWith(
+        lte(directionPreviewCache.expiresAt, now),
+      );
+      expect(computeRoute).not.toHaveBeenCalled();
+      expect(incrementQuota).not.toHaveBeenCalled();
+      expect(hasQuotaRemaining).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      {
+        label: "地点違い",
+        row: () => previewCacheRow(points),
+        nextPoints: previewPoints,
+      },
+      {
+        label: "期限切れ",
+        row: () => previewCacheRow(previewPoints, { expiresAt: now }),
+        nextPoints: previewPoints,
+      },
+      {
+        label: "別ユーザー",
+        row: () => previewCacheRow(previewPoints, { userId: "other" }),
+        nextPoints: previewPoints,
+      },
+    ])(
+      "$labelのキャッシュは使わずサーバーで計算する",
+      async ({ row, nextPoints }) => {
+        previewLimit.mockResolvedValue([row()]);
+        await save(nextPoints);
+        expect(computeRoute).toHaveBeenCalledExactlyOnceWith(
+          { routePoints: nextPoints },
+          expect.any(Function),
+        );
+        expect(incrementQuota).toHaveBeenCalledOnce();
+        expect(updateSet).toHaveBeenCalledWith(
+          expect.objectContaining({
+            distanceMeters: 1500,
+            directionCalculatedAt: now,
+          }),
+        );
+      },
+    );
+
+    it("残数が無くても有効なプレビューがあればroutes_apiを保存する", async () => {
+      hasQuotaRemaining.mockResolvedValue(false);
+      previewLimit.mockResolvedValue([previewCacheRow(previewPoints)]);
+      await save(previewPoints);
+      expect(updateSet).toHaveBeenCalledWith(
+        expect.objectContaining({
+          directionSource: "routes_api",
+          distanceMeters: 1200,
+          directionCalculatedAt: previewCalculatedAt,
+        }),
+      );
+      expect(computeRoute).not.toHaveBeenCalled();
+      expect(incrementQuota).not.toHaveBeenCalled();
+      expect(hasQuotaRemaining).not.toHaveBeenCalled();
+    });
+  },
+);
+
+describe("route.complete", () => {
+  it("プレビューがあっても経路計算もキャッシュ参照もしない", async () => {
+    previewLimit.mockResolvedValue([
+      {
+        userId: "owner",
+        pointsHash: getRoutePointsHash(points),
+        encodedPolyline: snapshot.encodedPolyline,
+        distanceMeters: 1200,
+        duration: "600s",
+        directionSource: "routes_api",
+        directionCalculatedAt: new Date("2026-11-11T11:30:00.000Z"),
+        expiresAt: new Date("2026-11-11T12:30:00.000Z"),
+      },
+    ]);
+    lock.mockResolvedValueOnce([{ ...routeWithCache, status: "draft" }]);
+    await createCaller().complete({ id: 1 });
+    expect(updateSet).toHaveBeenCalledExactlyOnceWith({
+      status: "completed",
+      updatedAt: now,
+    });
+    expect(computeRoute).not.toHaveBeenCalled();
+    expect(incrementQuota).not.toHaveBeenCalled();
+    expect(previewLimit).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+  });
+});

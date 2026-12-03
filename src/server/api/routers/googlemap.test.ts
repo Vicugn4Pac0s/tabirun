@@ -14,7 +14,18 @@ vi.mock("server-only", () => ({}));
 
 vi.mock("~/env", () => ({ env: { NEXT_PRIVATE_GOOGLE_MAP_API_KEY: apiKey } }));
 
-vi.mock("~/server/db", () => ({ db: {} }));
+vi.mock("~/server/db", () => ({
+  db: {
+    delete: vi.fn(() => ({
+      where: vi.fn().mockResolvedValue(undefined),
+    })),
+    insert: vi.fn(() => ({
+      values: vi.fn(() => ({
+        onConflictDoUpdate: vi.fn().mockResolvedValue(undefined),
+      })),
+    })),
+  },
+}));
 vi.mock("~/server/auth", () => ({ auth: vi.fn() }));
 vi.mock("~/server/quota/service", () => ({
   checkQuota,

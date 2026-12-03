@@ -59,6 +59,36 @@ export const routes = createTable(
   ],
 );
 
+// プレビュー経路の一時保持。期限切れは読み書き時に消し、定期ジョブは持たない。
+export const directionPreviewCache = createTable(
+  "direction_preview_cache",
+  {
+    userId: varchar("user_id", { length: 255 })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    pointsHash: varchar("points_hash", { length: 64 }).notNull(),
+    encodedPolyline: text("encoded_polyline").notNull(),
+    distanceMeters: integer("distance_meters").notNull(),
+    duration: text("duration").notNull(),
+    directionSource: varchar("direction_source", {
+      length: 20,
+      enum: ["routes_api"],
+    }).notNull(),
+    directionCalculatedAt: timestamp("direction_calculated_at", {
+      mode: "date",
+      withTimezone: true,
+    }).notNull(),
+    expiresAt: timestamp("expires_at", {
+      mode: "date",
+      withTimezone: true,
+    }).notNull(),
+  },
+  (cache) => [
+    primaryKey({ columns: [cache.userId, cache.pointsHash] }),
+    index("direction_preview_cache_expires_at_idx").on(cache.expiresAt),
+  ],
+);
+
 export const users = createTable("user", {
   id: varchar("id", { length: 255 })
     .notNull()

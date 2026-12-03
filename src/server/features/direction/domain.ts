@@ -13,6 +13,9 @@ export type { RouteDirectionSnapshot } from "~/shared/schemas";
 
 export const ROUTE_DIRECTION_CACHE_MAX_AGE_MS = 29 * 24 * 60 * 60 * 1000;
 
+/** プレビュー経路を保存時に使い回せる期間。ルートへ保存した経路の29日とは別。 */
+export const DIRECTION_PREVIEW_CACHE_TTL_MS = 60 * 60 * 1000;
+
 type RoutePoints = z.infer<typeof routePointsSchema>;
 
 export type GoogleRouteDirection = {

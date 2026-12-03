@@ -5,12 +5,14 @@ import { incrementQuota } from "~/server/quota/service";
 import { computeRoute } from "~/server/features/direction/client";
 import type { DirectionInput } from "~/shared/schemas";
 import type { GoogleRouteDirection } from "./domain";
+import { saveDirectionPreview } from "./repository";
 
-type DirectionDb = Pick<typeof db, "query" | "insert">;
+type DirectionDb = Pick<typeof db, "query" | "insert" | "delete" | "select">;
 
 /**
- * 経路を取得して利用回数を計上し、計算失敗時は元の例外を投げる。
- * 入力は呼出側でschema検証する。計上のDB障害は計算結果より優先して伝播する。
+ * 経路を取得して利用回数を計上し、成功時だけプレビュー結果を一時保存する。
+ * 計算失敗時は元の例外を投げる。計上のDB障害は計算結果より優先して伝播する。
+ * キャッシュの書き込み失敗はログに残し、プレビュー応答は返す。
  */
 export async function getDirection(
   database: DirectionDb,
@@ -19,6 +21,7 @@ export async function getDirection(
 ): Promise<GoogleRouteDirection> {
   const result = await computeAndCountDirection(database, userId, input);
   if (result.status === "rejected") throw result.reason;
+  await saveDirectionPreview(database, userId, input, result.value);
   return result.value;
 }
 
