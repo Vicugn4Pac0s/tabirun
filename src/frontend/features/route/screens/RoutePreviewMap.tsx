@@ -51,7 +51,11 @@ function RoutePreviewMapContent({ route }: RoutePreviewMapProps) {
         mapContent={
           <RouteMapCanvas
             initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
-            path={direction?.path ?? null}
+            path={
+              direction?.directionSource === "routes_api"
+                ? direction.path
+                : null
+            }
             markers={markers}
             fitToRoute
             onPointClick={async (point) => {

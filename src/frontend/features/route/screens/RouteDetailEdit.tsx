@@ -30,7 +30,7 @@ export function RouteDetailEdit({ route }: RouteDetailEditProps) {
       : route.directionErrorCode;
   const warning = getRouteCalculationWarningMessage(
     warningCode ? { data: { code: warningCode } } : null,
-    "saved",
+    "details",
   );
   return (
     <NavigationGuardProvider confirmNavigation={confirmNavigation}>
