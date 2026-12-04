@@ -527,7 +527,7 @@ describe("RouteCreateMap", () => {
 });
 
 describe("新規作成時の下書き案内", () => {
-  it("下書きがあれば自動表示し、新しく作るを選ぶと再表示せず編集できる", async () => {
+  it("下書きがあれば自動表示し、閉じると再表示せず編集できる", async () => {
     const user = userEvent.setup();
     draftsQuery.mockReturnValue({
       drafts: [{ id: 12, title: "途中のルート" }],
@@ -544,7 +544,7 @@ describe("新規作成時の下書き案内", () => {
       "href",
       "/routes/12/edit",
     );
-    await user.click(screen.getByRole("button", { name: "新しく作る" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
     rerender(<RouteCreateMap defaultCenter={defaultCenter} />);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "地点を追加" }));

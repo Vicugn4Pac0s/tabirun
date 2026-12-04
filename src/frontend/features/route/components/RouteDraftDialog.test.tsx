@@ -53,6 +53,9 @@ describe("RouteDraftDialog", () => {
     ] satisfies ReturnType<typeof useDraftRoutesQuery>["drafts"];
     query.mockReturnValue({ drafts, isLoading: false, error: null });
     render(<RouteDraftDialog open onOpenChange={vi.fn()} />);
+    expect(
+      screen.getByRole("heading", { name: "下書きから再開" }),
+    ).toHaveFocus();
     expect(screen.getByRole("link", { name: "作成途中" })).toHaveAttribute(
       "href",
       "/routes/42/edit",
