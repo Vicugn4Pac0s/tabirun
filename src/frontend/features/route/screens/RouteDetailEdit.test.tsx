@@ -54,4 +54,41 @@ describe("RouteDetailEditの戻りリンク", () => {
     ).toHaveAttribute("href", "/routes/42");
     expect(screen.queryByRole("link", { name: "ホームへ戻る" })).toBeNull();
   });
+  it.each([
+    {
+      direction: {
+        directionSource: "straight_line" as const,
+        encodedPolyline: null,
+        distanceMeters: null,
+        duration: null,
+        directionCalculatedAt: new Date(),
+        directionPointsHash: "hash",
+        path: [],
+      },
+      directionErrorCode: null,
+    },
+    { direction: null, directionErrorCode: "INTERNAL_SERVER_ERROR" as const },
+  ])(
+    "経路を表示できない警告は地図やマーカーの表示に言及しない（%j）",
+    ({ direction, directionErrorCode }) => {
+      render(
+        <RouteDetailEdit
+          route={{
+            id: 42,
+            title: "ルート",
+            status: "completed",
+            direction,
+            directionErrorCode,
+          }}
+        />,
+      );
+      const warning = screen.getByRole("alert");
+      expect(warning).toHaveTextContent(
+        direction?.directionSource === "straight_line"
+          ? "自動ルート生成の利用上限に達したため、経路を表示できません。"
+          : "経路を取得できませんでした。時間をおいて再度お試しください。",
+      );
+      expect(warning).not.toHaveTextContent(/マーカー|スタート|ゴール|直線/);
+    },
+  );
 });

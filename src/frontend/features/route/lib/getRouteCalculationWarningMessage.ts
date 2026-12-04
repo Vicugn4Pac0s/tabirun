@@ -2,7 +2,7 @@ type RouteCalculationError = {
   data?: { code?: string } | null;
 };
 
-type RouteCalculationMode = "editable" | "saved";
+type RouteCalculationMode = "editable" | "saved" | "details";
 
 const messages = {
   editable: {
@@ -11,9 +11,13 @@ const messages = {
     error:
       "経路を取得できませんでした。経由地点のみ表示しています。時間をおいて再度お試しください。",
   },
+  details: {
+    quota: "自動ルート生成の利用上限に達したため、経路を表示できません。",
+    error: "経路を取得できませんでした。時間をおいて再度お試しください。",
+  },
   saved: {
     quota:
-      "自動ルート生成の利用上限に達しました。登録地点を直線で結んで表示しています。",
+      "自動ルート生成の利用上限に達したため、経路を表示できません。地点マーカーのみ表示しています。",
     error:
       "経路を取得できませんでした。スタート・ゴールのみ表示しています。時間をおいて再度お試しください。",
   },

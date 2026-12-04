@@ -118,8 +118,17 @@ describe("RouteDetail", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "スタート・ゴールのみ表示",
     );
+    expect(renderMapView).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: null,
+        markers: [
+          expect.objectContaining({ label: "S" }),
+          expect.objectContaining({ label: "G" }),
+        ],
+      }),
+    );
   });
-  it("利用上限の直線経路は警告を出す", () => {
+  it("利用上限時は経路線を描かず始終点と警告を表示する", () => {
     render(
       <RouteDetail
         route={{
@@ -136,7 +145,16 @@ describe("RouteDetail", () => {
         }}
       />,
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("直線で結んで表示");
+    expect(screen.getByRole("alert")).toHaveTextContent("地点マーカーのみ表示");
+    expect(renderMapView).toHaveBeenCalledWith(
+      expect.objectContaining({
+        path: null,
+        markers: [
+          expect.objectContaining({ position: route.points[0], label: "S" }),
+          expect.objectContaining({ position: route.points[1], label: "G" }),
+        ],
+      }),
+    );
     expect(screen.getByText("距離を表示できません。")).toBeInTheDocument();
   });
   it("地点も経路もない場合は既定の中心で地図だけを表示する", () => {

@@ -263,7 +263,7 @@ describe("RoutePreviewMap", () => {
     ).toBeInTheDocument();
   });
 
-  it("利用上限に達したら保存済みの全地点を直線で結ぶ", () => {
+  it("利用上限時は経路線を描かずマーカーと警告を表示する", () => {
     render(
       <RoutePreviewMap
         route={{
@@ -281,11 +281,9 @@ describe("RoutePreviewMap", () => {
     );
     openDesktopPanel();
 
-    expect(screen.getByText("経路線")).toHaveAttribute(
-      "data-path",
-      JSON.stringify(route.points),
-    );
-    expect(screen.getByRole("alert")).toHaveTextContent("直線で結んで表示");
+    expect(screen.queryByText("経路線")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("img")).toHaveLength(2);
+    expect(screen.getByRole("alert")).toHaveTextContent("地点マーカーのみ表示");
     expect(errorToast).not.toHaveBeenCalled();
     expect(screen.getByText("距離を表示できません。")).toBeInTheDocument();
     expect(directionsQuery).not.toHaveBeenCalled();
