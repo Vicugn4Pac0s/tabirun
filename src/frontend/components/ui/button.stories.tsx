@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { Button } from "./button";
 
-const variants = ["default", "outline", "ghost"] as const;
+const variants = ["default", "outline", "ghost", "destructive"] as const;
 const sizes = ["default", "sm", "lg"] as const;
 
 const meta = {

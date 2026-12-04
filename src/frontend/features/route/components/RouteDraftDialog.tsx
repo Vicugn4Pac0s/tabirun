@@ -1,6 +1,8 @@
 "use client";
 
 import type { ComponentProps } from "react";
+import { LoaderCircle, X } from "lucide-react";
+import { Button } from "~/frontend/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -9,6 +11,7 @@ import {
 } from "~/frontend/components/ui/dialog";
 import { GuardedLink } from "~/frontend/providers/GuardedLink";
 import { useDraftRoutesQuery } from "../api/useDraftRoutesQuery";
+import { useRouteDraftDelete } from "../hooks/useRouteDraftDelete";
 
 type RouteDraftDialogProps = {
   open: boolean;
@@ -16,18 +19,20 @@ type RouteDraftDialogProps = {
   onCloseAutoFocus?: ComponentProps<typeof DialogContent>["onCloseAutoFocus"];
 };
 
-/** 下書き一覧を開いた時に取得し、選んだルートの詳細入力へ進むダイアログを表示する。 */
+/** 下書き一覧を開いた時に取得し、選んだルートの地図編集へ進むダイアログを表示する。 */
 export function RouteDraftDialog({
   open,
   onOpenChange,
   onCloseAutoFocus,
 }: RouteDraftDialogProps) {
   const { drafts, isLoading, error } = useDraftRoutesQuery({ enabled: open });
+  const { remove, removeAll, deletingId, isDeletingAll } =
+    useRouteDraftDelete();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         aria-describedby={undefined}
-        className="max-h-[80dvh] w-11/12 overflow-y-auto"
+        className="max-h-[80dvh] w-11/12 overflow-y-auto bg-card text-card-foreground"
         onCloseAutoFocus={onCloseAutoFocus}
         onKeyDown={(event) => {
           // ダイアログ内のEnter操作を地図の地点操作へ流さない。
@@ -50,18 +55,67 @@ export function RouteDraftDialog({
             作成途中のルートはありません。地図から新しく作成できます。
           </p>
         ) : (
-          <ul className="space-y-2">
-            {drafts.map((draft) => (
-              <li key={draft.id}>
-                <GuardedLink
-                  href={`/routes/${draft.id}/details`}
-                  className="block break-words underline"
-                >
-                  {draft.title}
-                </GuardedLink>
-              </li>
-            ))}
-          </ul>
+          <div className="space-y-2">
+            <ul>
+              {drafts.map((draft) => {
+                const disabled = isDeletingAll || deletingId === draft.id;
+                return (
+                  <li key={draft.id} className="flex items-center gap-4 py-3">
+                    {disabled ? (
+                      <span
+                        aria-disabled="true"
+                        className="min-w-0 flex-1 break-words px-4 py-2 text-sm opacity-40"
+                      >
+                        {draft.title}
+                      </span>
+                    ) : (
+                      <Button
+                        asChild
+                        variant="ghost"
+                        className="min-w-0 flex-1"
+                      >
+                        <GuardedLink
+                          href={`/routes/${draft.id}/edit`}
+                          title={draft.title}
+                        >
+                          <span className="line-clamp-2 w-full min-w-0 whitespace-normal break-words text-left">
+                            {draft.title}
+                          </span>
+                        </GuardedLink>
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={isDeletingAll || deletingId !== null}
+                      aria-label={`${draft.title}を削除`}
+                      onClick={() => void remove(draft.id)}
+                      className="w-12 shrink-0"
+                    >
+                      {deletingId === draft.id ? (
+                        <LoaderCircle
+                          aria-hidden="true"
+                          className="animate-spin"
+                        />
+                      ) : (
+                        <X aria-hidden="true" />
+                      )}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={isDeletingAll || deletingId !== null}
+                onClick={() => void removeAll(drafts.map((draft) => draft.id))}
+              >
+                {isDeletingAll ? "下書きを全て削除中..." : "下書きを全て削除"}
+              </Button>
+            </div>
+          </div>
         )}
       </DialogContent>
     </Dialog>

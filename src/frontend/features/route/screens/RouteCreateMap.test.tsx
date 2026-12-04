@@ -55,6 +55,9 @@ vi.mock("next/link", async () => {
     }),
   };
 });
+vi.mock("../api/useDeleteRoute", () => ({
+  useDeleteRoute: () => ({ deleteRoute: vi.fn() }),
+}));
 vi.mock("../api/useDraftRoutesQuery", () => ({
   useDraftRoutesQuery: draftsQuery,
 }));
@@ -372,7 +375,7 @@ describe("RouteCreateMap", () => {
     expect(draftsQuery).toHaveBeenLastCalledWith({ enabled: true });
     expect(
       within(dialog).getByRole("link", { name: "途中のルート" }),
-    ).toHaveAttribute("href", "/routes/12/details");
+    ).toHaveAttribute("href", "/routes/12/edit");
     expect(dialog).toContainElement(
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -400,7 +403,7 @@ describe("RouteCreateMap", () => {
     expect(push).not.toHaveBeenCalled();
     confirm.mockReturnValue(true);
     await user.click(link);
-    expect(push).toHaveBeenCalledWith("/routes/12/details");
+    expect(push).toHaveBeenCalledWith("/routes/12/edit");
     await user.keyboard("{Escape}");
     expect(
       screen.getByRole("status", { name: "ルートの地点数" }),

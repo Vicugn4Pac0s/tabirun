@@ -3,22 +3,28 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RouteDeleteInput } from "~/shared/schemas";
 import { useDeleteRoute } from "./useDeleteRoute";
 
-const { invalidateList, invalidateDetail, useMutation } = vi.hoisted(() => ({
-  invalidateList: vi.fn(),
-  invalidateDetail: vi.fn(),
-  useMutation:
-    vi.fn<
-      (options: {
-        onSuccess: (data: undefined, input: RouteDeleteInput) => Promise<void>;
-      }) => unknown
-    >(),
-}));
+const { invalidateList, invalidateDetail, invalidateDrafts, useMutation } =
+  vi.hoisted(() => ({
+    invalidateList: vi.fn(),
+    invalidateDrafts: vi.fn(),
+    invalidateDetail: vi.fn(),
+    useMutation:
+      vi.fn<
+        (options: {
+          onSuccess: (
+            data: undefined,
+            input: RouteDeleteInput,
+          ) => Promise<void>;
+        }) => unknown
+      >(),
+  }));
 
 vi.mock("~/trpc/react", () => ({
   api: {
     useUtils: () => ({
       route: {
         getByUser: { invalidate: invalidateList },
+        getDrafts: { invalidate: invalidateDrafts },
         getById: { invalidate: invalidateDetail },
       },
     }),
@@ -69,6 +75,7 @@ describe("useDeleteRoute", () => {
       expect(mutateAsync).toHaveBeenCalledWith(input);
     }
     expect(invalidateList).toHaveBeenCalledTimes(list);
+    expect(invalidateDrafts).toHaveBeenCalledTimes(list);
     if (detail) {
       expect(invalidateDetail).toHaveBeenCalledExactlyOnceWith(detail);
     } else {

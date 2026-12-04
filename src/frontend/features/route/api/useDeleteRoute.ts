@@ -11,6 +11,7 @@ export const useDeleteRoute = () => {
     onSuccess: async (_data, input) => {
       await Promise.all([
         utils.route.getByUser.invalidate(),
+        utils.route.getDrafts.invalidate(),
         utils.route.getById.invalidate({ id: input.id }),
       ]);
     },
