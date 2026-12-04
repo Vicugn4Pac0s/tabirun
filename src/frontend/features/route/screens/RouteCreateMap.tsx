@@ -17,6 +17,7 @@ import {
   useStreetViewState,
 } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
+import { useRouteDraftDialog } from "../hooks/useRouteDraftDialog";
 import { useRouteCreateMap } from "../hooks/useRouteCreateMap";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
@@ -57,7 +58,10 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
   const warningMessage = getRouteCalculationWarningMessage(error, "editable");
   const { pace, setPace, weightKg } = useRunEstimateInputs();
   const [panelOpen, setPanelOpen] = useState(false);
-  const [draftsOpen, setDraftsOpen] = useState(false);
+  const { draftsOpen, setDraftsOpen } = useRouteDraftDialog({
+    isDirty,
+    isSaving,
+  });
   const actionsTriggerRef = useRef<HTMLButtonElement>(null);
   const { unavailable } = useStreetViewState();
   const moveToPoint = useMoveStreetView();

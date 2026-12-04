@@ -118,6 +118,13 @@ export function RouteDraftDialog({
             </div>
           </div>
         )}
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => onOpenChange(false)}
+        >
+          新しく作る
+        </Button>
       </DialogContent>
     </Dialog>
   );
