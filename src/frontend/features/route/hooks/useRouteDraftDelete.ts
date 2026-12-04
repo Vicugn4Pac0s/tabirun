@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { useDeleteRoute } from "../api/useDeleteRoute";
+import { RouteDeleteRefreshError, useDeleteRoute } from "../api/useDeleteRoute";
 
 /** 個別削除は即時、一括削除は確認後に実行し、画面を移動せず結果を通知する。 */
 export function useRouteDraftDelete() {
@@ -16,9 +16,11 @@ export function useRouteDraftDelete() {
     try {
       await deleteRoute({ id });
       toast.success("下書きを削除しました。");
-    } catch {
+    } catch (error) {
       toast.error(
-        "下書きを削除できませんでした。時間をおいて再度お試しください。",
+        error instanceof RouteDeleteRefreshError
+          ? "下書き一覧を更新できませんでした。時間をおいて再度お試しください。"
+          : "下書きを削除できませんでした。時間をおいて再度お試しください。",
       );
     } finally {
       busy.current = false;

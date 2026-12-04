@@ -2,6 +2,14 @@ import { useState } from "react";
 import type { RouteDeleteInput } from "~/shared/schemas";
 import { api } from "~/trpc/react";
 
+/** 削除は完了したが、表示用キャッシュの更新に失敗したことを示す。 */
+export class RouteDeleteRefreshError extends Error {
+  constructor(cause: unknown) {
+    super("Route cache refresh failed after deletion", { cause });
+    this.name = "RouteDeleteRefreshError";
+  }
+}
+
 /**
  * ルート削除の操作と状態を返す。個別削除は成功後、一括削除は全件処理後にキャッシュを無効化する。
  */
@@ -23,7 +31,11 @@ export const useDeleteRoute = () => {
     setIsDeleting(true);
     try {
       await mutation.mutateAsync(input);
-      await invalidateRoutes(input);
+      try {
+        await invalidateRoutes(input);
+      } catch (error) {
+        throw new RouteDeleteRefreshError(error);
+      }
     } finally {
       setIsDeleting(false);
     }

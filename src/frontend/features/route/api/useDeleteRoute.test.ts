@@ -1,6 +1,6 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useDeleteRoute } from "./useDeleteRoute";
+import { RouteDeleteRefreshError, useDeleteRoute } from "./useDeleteRoute";
 
 const { invalidateList, invalidateDetail, invalidateDrafts, mutateAsync } =
   vi.hoisted(() => ({
@@ -117,6 +117,18 @@ describe("useDeleteRoute", () => {
     });
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(invalidateList).not.toHaveBeenCalled();
+  });
+
+  it("個別削除後の更新失敗は削除失敗と区別できる", async () => {
+    invalidateDrafts.mockRejectedValueOnce(new Error("refresh failed"));
+    const { result } = renderHook(() => useDeleteRoute());
+    await act(async () => {
+      await expect(result.current.deleteRoute(input)).rejects.toBeInstanceOf(
+        RouteDeleteRefreshError,
+      );
+    });
+    expect(mutateAsync).toHaveBeenCalledExactlyOnceWith(input);
+    expect(result.current.isDeleting).toBe(false);
   });
 
   it("削除後のキャッシュ更新失敗は呼び出し元へ返す", async () => {

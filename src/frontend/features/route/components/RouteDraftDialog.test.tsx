@@ -7,6 +7,8 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as DeleteRouteApi from "../api/useDeleteRoute";
+import { RouteDeleteRefreshError } from "../api/useDeleteRoute";
 import type { useDraftRoutesQuery } from "../api/useDraftRoutesQuery";
 import { RouteDraftDialog } from "./RouteDraftDialog";
 const { query, deleteRoute, deleteRoutes, success, error } = vi.hoisted(() => ({
@@ -16,7 +18,8 @@ const { query, deleteRoute, deleteRoutes, success, error } = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
 }));
-vi.mock("../api/useDeleteRoute", () => ({
+vi.mock("../api/useDeleteRoute", async (importOriginal) => ({
+  ...(await importOriginal<typeof DeleteRouteApi>()),
   useDeleteRoute: () => ({ deleteRoute, deleteRoutes }),
 }));
 vi.mock("sonner", () => ({ toast: { success, error } }));
@@ -149,6 +152,24 @@ describe("下書きの削除", () => {
     await waitFor(() => expect(error).toHaveBeenCalled());
     expect(screen.getByRole("link", { name: "下書き42" })).toBeInTheDocument();
     expect(screen.queryByText("private")).not.toBeInTheDocument();
+  });
+
+  it("個別削除後の更新失敗は削除失敗と区別して通知し、操作を再開できる", async () => {
+    deleteRoute.mockRejectedValueOnce(
+      new RouteDeleteRefreshError(new Error("private")),
+    );
+    render(<RouteDraftDialog open onOpenChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "下書き42を削除" }));
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledExactlyOnceWith(
+        "下書き一覧を更新できませんでした。時間をおいて再度お試しください。",
+      ),
+    );
+    expect(
+      screen.getByRole("button", { name: "下書き42を削除" }),
+    ).toBeEnabled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(success).not.toHaveBeenCalled();
   });
 
   it("全て削除の確認をキャンセルすると一覧を維持して削除しない", () => {
