@@ -1,10 +1,14 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useRouteEditMap } from "./useRouteEditMap";
-const { updatePoints, push, refresh } = vi.hoisted(() => ({
+const { updatePoints, push, refresh, removeRoute } = vi.hoisted(() => ({
+  removeRoute: vi.fn(),
   updatePoints: vi.fn(),
   push: vi.fn(),
   refresh: vi.fn(),
+}));
+vi.mock("./useRouteDelete", () => ({
+  useRouteDelete: () => ({ remove: removeRoute, isDeleting: false }),
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 vi.mock("../api/useUpdateRoutePoints", () => ({
@@ -85,6 +89,8 @@ describe("useRouteEditMap", () => {
     expect(result.current.isSaving).toBe(true);
     expect(result.current.editor.canTogglePoint).toBe(false);
     act(() => result.current.editor.reset());
+    await act(() => result.current.remove());
+    expect(removeRoute).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
     await act(async () => {
       finish?.();
@@ -92,6 +98,31 @@ describe("useRouteEditMap", () => {
     });
     expect(push).toHaveBeenCalledOnce();
     expect(result.current.isSaving).toBe(false);
+  });
+  it("削除中に保存と重複削除を実行しない", async () => {
+    let finish: (() => void) | undefined;
+    removeRoute.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { result } = renderHook(() => useRouteEditMap(route));
+    act(() => result.current.editor.togglePoint(extra));
+    let pending: Promise<void> | undefined;
+    act(() => {
+      pending = result.current.remove();
+    });
+    await act(async () => {
+      await result.current.save();
+      await result.current.remove();
+    });
+    expect(updatePoints).not.toHaveBeenCalled();
+    expect(removeRoute).toHaveBeenCalledOnce();
+    await act(async () => {
+      finish?.();
+      await pending;
+    });
   });
   it("再描画で地点を上書きせず、リセットと離脱確認を行う", () => {
     const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
