@@ -9,19 +9,21 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { useDraftRoutesQuery } from "../api/useDraftRoutesQuery";
 import { RouteDraftDialog } from "./RouteDraftDialog";
-const { query, deleteRoute, success, error } = vi.hoisted(() => ({
+const { query, deleteRoute, deleteRoutes, success, error } = vi.hoisted(() => ({
   query: vi.fn(),
   deleteRoute: vi.fn(),
+  deleteRoutes: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
 }));
 vi.mock("../api/useDeleteRoute", () => ({
-  useDeleteRoute: () => ({ deleteRoute }),
+  useDeleteRoute: () => ({ deleteRoute, deleteRoutes }),
 }));
 vi.mock("sonner", () => ({ toast: { success, error } }));
 vi.mock("../api/useDraftRoutesQuery", () => ({ useDraftRoutesQuery: query }));
 beforeEach(() => {
   deleteRoute.mockResolvedValue(undefined);
+  deleteRoutes.mockResolvedValue({ failedCount: 0 });
   query.mockReturnValue({ drafts: [], isLoading: false, error: null });
 });
 afterEach(() => {
@@ -157,6 +159,7 @@ describe("下書きの削除", () => {
       "下書き2件を全て削除しますか？この操作は取り消せません。",
     );
     expect(deleteRoute).not.toHaveBeenCalled();
+    expect(deleteRoutes).not.toHaveBeenCalled();
     expect(screen.getAllByRole("link")).toHaveLength(2);
     expect(
       screen.getByRole("button", { name: "下書きを全て削除" }),
@@ -164,14 +167,29 @@ describe("下書きの削除", () => {
   });
 
   it("全て削除は表示中のIDを削除し、一部失敗しても続行する", async () => {
-    deleteRoute.mockRejectedValueOnce(new Error("failed"));
+    deleteRoutes.mockResolvedValueOnce({ failedCount: 1 });
     render(<RouteDraftDialog open onOpenChange={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "下書きを全て削除" }));
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     await waitFor(() =>
       expect(error).toHaveBeenCalledWith(expect.stringContaining("1件")),
     );
-    expect(deleteRoute.mock.calls).toEqual([[{ id: 42 }], [{ id: 43 }]]);
+    expect(deleteRoutes).toHaveBeenCalledExactlyOnceWith([42, 43]);
+    expect(success).not.toHaveBeenCalled();
+  });
+
+  it("一括削除後の再取得に失敗しても操作を再開できる", async () => {
+    deleteRoutes.mockRejectedValueOnce(new Error("private"));
+    render(<RouteDraftDialog open onOpenChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "下書きを全て削除" }));
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        expect.stringContaining("一覧を更新できませんでした"),
+      ),
+    );
+    expect(
+      screen.getByRole("button", { name: "下書きを全て削除" }),
+    ).toBeEnabled();
     expect(success).not.toHaveBeenCalled();
   });
 

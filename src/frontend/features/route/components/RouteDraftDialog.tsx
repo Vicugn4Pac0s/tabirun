@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { LoaderCircle, X } from "lucide-react";
+import { LoaderCircle, Trash2 } from "lucide-react";
 import { Button } from "~/frontend/components/ui/button";
 import {
   Dialog,
@@ -28,6 +28,7 @@ export function RouteDraftDialog({
   const { drafts, isLoading, error } = useDraftRoutesQuery({ enabled: open });
   const { remove, removeAll, deletingId, isDeletingAll } =
     useRouteDraftDelete();
+  const isBusy = isDeletingAll || deletingId !== null;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -87,7 +88,7 @@ export function RouteDraftDialog({
                     <Button
                       type="button"
                       variant="ghost"
-                      disabled={isDeletingAll || deletingId !== null}
+                      disabled={isBusy}
                       aria-label={`${draft.title}を削除`}
                       onClick={() => void remove(draft.id)}
                       className="w-12 shrink-0"
@@ -98,7 +99,7 @@ export function RouteDraftDialog({
                           className="animate-spin"
                         />
                       ) : (
-                        <X aria-hidden="true" />
+                        <Trash2 aria-hidden="true" />
                       )}
                     </Button>
                   </li>
@@ -109,7 +110,7 @@ export function RouteDraftDialog({
               <Button
                 type="button"
                 variant="destructive"
-                disabled={isDeletingAll || deletingId !== null}
+                disabled={isBusy}
                 onClick={() => void removeAll(drafts.map((draft) => draft.id))}
               >
                 {isDeletingAll ? "下書きを全て削除中..." : "下書きを全て削除"}
