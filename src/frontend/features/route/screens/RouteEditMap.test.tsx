@@ -11,6 +11,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as DeleteRouteApi from "../api/useDeleteRoute";
 import { RouteEditMap } from "./RouteEditMap";
 
 const { errorToast } = vi.hoisted(() => ({ errorToast: vi.fn() }));
@@ -69,7 +70,8 @@ vi.mock("next/link", async () => {
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh, replace }),
 }));
-vi.mock("../api/useDeleteRoute", () => ({
+vi.mock("../api/useDeleteRoute", async (importOriginal) => ({
+  ...(await importOriginal<typeof DeleteRouteApi>()),
   useDeleteRoute: () => ({ deleteRoute, isDeleting: deletion.isDeleting }),
 }));
 vi.mock("../api/useUpdateRoutePoints", () => ({
