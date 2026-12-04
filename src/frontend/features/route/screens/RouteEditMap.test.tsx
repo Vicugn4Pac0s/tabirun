@@ -11,12 +11,24 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type * as DeleteRouteApi from "../api/useDeleteRoute";
 import { RouteEditMap } from "./RouteEditMap";
 
 const { errorToast } = vi.hoisted(() => ({ errorToast: vi.fn() }));
 vi.mock("sonner", () => ({ toast: { error: errorToast, success: vi.fn() } }));
 
-const { directionsQuery, updatePoints, push, refresh } = vi.hoisted(() => ({
+const {
+  directionsQuery,
+  updatePoints,
+  push,
+  refresh,
+  replace,
+  deleteRoute,
+  deletion,
+} = vi.hoisted(() => ({
+  replace: vi.fn(),
+  deleteRoute: vi.fn(),
+  deletion: { isDeleting: false },
   directionsQuery: vi.fn(),
   updatePoints: vi.fn(),
   push: vi.fn(),
@@ -55,7 +67,13 @@ vi.mock("next/link", async () => {
     }),
   };
 });
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, refresh, replace }),
+}));
+vi.mock("../api/useDeleteRoute", async (importOriginal) => ({
+  ...(await importOriginal<typeof DeleteRouteApi>()),
+  useDeleteRoute: () => ({ deleteRoute, isDeleting: deletion.isDeleting }),
+}));
 vi.mock("../api/useUpdateRoutePoints", () => ({
   useUpdateRoutePoints: () => ({ updatePoints, isUpdating: false }),
 }));
@@ -183,6 +201,7 @@ const setMobileViewport = () => {
   );
 };
 beforeEach(() => {
+  deletion.isDeleting = false;
   vi.clearAllMocks();
   updatePoints.mockResolvedValue(undefined);
   vi.stubGlobal(
@@ -504,5 +523,67 @@ describe("RouteEditMap", () => {
     );
     expect(push).toHaveBeenCalledWith("/settings/profile");
     confirm.mockRestore();
+  });
+});
+
+describe("編集地図からルートを削除", () => {
+  it.each(["draft", "completed"] as const)(
+    "%sを確認1回で削除してホームへ戻る",
+    async (status) => {
+      const user = userEvent.setup();
+      const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+      render(<RouteEditMap route={{ ...route, status }} />);
+      await user.click(screen.getByRole("button", { name: "地点を削除" }));
+      await user.click(
+        screen.getByRole("button", { name: "ルート操作を開く" }),
+      );
+      await user.click(
+        screen.getByRole("menuitem", { name: "このルートを削除" }),
+      );
+      expect(confirm).toHaveBeenCalledExactlyOnceWith(
+        "このルートを削除しますか？",
+      );
+      expect(deleteRoute).toHaveBeenCalledExactlyOnceWith({ id: route.id });
+      expect(replace).toHaveBeenCalledWith("/");
+      expect(refresh).toHaveBeenCalledOnce();
+      expect(updatePoints).not.toHaveBeenCalled();
+    },
+  );
+
+  it("キャンセルでは削除せず、失敗しても編集内容を残す", async () => {
+    const user = userEvent.setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<RouteEditMap route={route} />);
+    await user.click(screen.getByRole("button", { name: "ルート操作を開く" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "このルートを削除" }),
+    );
+    expect(deleteRoute).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    deleteRoute.mockRejectedValueOnce(new Error("failed"));
+    await user.click(screen.getByRole("button", { name: "ルート操作を開く" }));
+    await user.click(
+      screen.getByRole("menuitem", { name: "このルートを削除" }),
+    );
+    expect(errorToast).toHaveBeenCalledWith(
+      expect.stringContaining("削除できませんでした"),
+    );
+    expect(replace).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("heading", { name: "ルートを編集" }),
+    ).toBeInTheDocument();
+  });
+
+  it("削除中は地点操作・保存・戻る・メニューを無効化する", () => {
+    deletion.isDeleting = true;
+    render(<RouteEditMap route={route} />);
+    expect(screen.getByRole("button", { name: "地点を削除" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "更新する" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "ルート操作を開く" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("link", { name: "ルート詳細に戻る" }),
+    ).toHaveAttribute("aria-disabled", "true");
   });
 });

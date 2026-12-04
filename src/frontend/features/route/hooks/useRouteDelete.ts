@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useDeleteRoute } from "../api/useDeleteRoute";
+import { RouteDeleteRefreshError, useDeleteRoute } from "../api/useDeleteRoute";
 
 /**
  * 確認ダイアログ付きの削除操作と状態を返し、実行中の重複削除を防ぐ。
@@ -27,9 +27,11 @@ export function useRouteDelete(routeId: number) {
       toast.success("ルートを削除しました。");
       router.replace("/");
       router.refresh();
-    } catch {
+    } catch (error) {
       toast.error(
-        "ルートを削除できませんでした。時間をおいて再度お試しください。",
+        error instanceof RouteDeleteRefreshError
+          ? "ルート一覧を更新できませんでした。時間をおいて再度お試しください。"
+          : "ルートを削除できませんでした。時間をおいて再度お試しください。",
       );
     } finally {
       deleting.current = false;

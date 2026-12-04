@@ -40,7 +40,8 @@ type RouteEditMapProps = {
 };
 
 function RouteEditMapContent({ route }: RouteEditMapProps) {
-  const { editor, save, isSaving } = useRouteEditMap(route);
+  const { editor, save, isSaving, remove, isDeleting } = useRouteEditMap(route);
+  const isBusy = isSaving || isDeleting;
   const {
     points,
     isDirty,
@@ -63,7 +64,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
   const moveToPoint = useMoveStreetView();
   return (
     <NavigationGuardProvider
-      confirmNavigation={() => !isSaving && confirmDiscard()}
+      confirmNavigation={() => !isBusy && confirmDiscard()}
     >
       <h1 className="sr-only">ルートを編集</h1>
       <RouteMapLayout
@@ -108,7 +109,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
               <RouteBackLink
                 href={`/routes/${route.id}${route.status === "draft" ? "/details" : ""}`}
                 label="ルート詳細に戻る"
-                disabled={isSaving}
+                disabled={isBusy}
               />
               <RouteMenuButton
                 label={getRouteMenuLabel(directions?.distanceMeters, isLoading)}
@@ -121,10 +122,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
           </div>
         }
         topRightContent={
-          <ActionsDropdownMenu
-            aria-label="ルート操作を開く"
-            disabled={isSaving}
-          >
+          <ActionsDropdownMenu aria-label="ルート操作を開く" disabled={isBusy}>
             <DropdownMenuItem asChild>
               <GuardedLink
                 href={`/routes/${route.id}${route.status === "draft" ? "/details" : ""}`}
@@ -132,8 +130,15 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
                 ルート詳細に戻る
               </GuardedLink>
             </DropdownMenuItem>
-            <DropdownMenuItem disabled={!isDirty || isSaving} onSelect={reset}>
+            <DropdownMenuItem disabled={!isDirty || isBusy} onSelect={reset}>
               リセット
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              disabled={isBusy}
+              onSelect={() => void remove()}
+            >
+              このルートを削除
             </DropdownMenuItem>
           </ActionsDropdownMenu>
         }
@@ -155,7 +160,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
                 <SubActionButton
                   type="undo"
                   label="1つ戻す"
-                  disabled={!canUndo || isSaving}
+                  disabled={!canUndo || isBusy}
                   onClick={undo}
                 />
               }
@@ -163,7 +168,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
                 <SubActionButton
                   type="save"
                   label={isSaving ? "更新中..." : "更新する"}
-                  disabled={!canSave || isSaving}
+                  disabled={!canSave || isBusy}
                   onClick={() => {
                     void save();
                   }}

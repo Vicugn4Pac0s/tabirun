@@ -55,6 +55,9 @@ vi.mock("next/link", async () => {
     }),
   };
 });
+vi.mock("../api/useDeleteRoute", () => ({
+  useDeleteRoute: () => ({ deleteRoute: vi.fn() }),
+}));
 vi.mock("../api/useDraftRoutesQuery", () => ({
   useDraftRoutesQuery: draftsQuery,
 }));
@@ -175,7 +178,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   createDraft.mockResolvedValue({ id: 42 });
   draftsQuery.mockReturnValue({
-    drafts: [{ id: 12, title: "途中のルート" }],
+    drafts: [],
     isLoading: false,
     error: null,
   });
@@ -362,17 +365,23 @@ describe("RouteCreateMap", () => {
     ).toHaveTextContent("地点 0 / 27");
   });
 
-  it("下書き一覧は操作メニューから開いた時に取得し、閉じると操作ボタンに戻る", async () => {
+  it("下書き一覧は操作メニューからも開け、閉じると操作ボタンに戻る", async () => {
     const user = userEvent.setup();
     render(<RouteCreateMap defaultCenter={defaultCenter} />);
     expect(draftsQuery).toHaveBeenLastCalledWith({ enabled: false });
+    expect(draftsQuery).toHaveBeenCalledWith({ enabled: true });
+    draftsQuery.mockReturnValue({
+      drafts: [{ id: 12, title: "途中のルート" }],
+      isLoading: false,
+      error: null,
+    });
     await user.click(screen.getByRole("button", { name: "ルート操作を開く" }));
     await user.click(screen.getByRole("menuitem", { name: "下書きから再開" }));
     const dialog = screen.getByRole("dialog", { name: "下書きから再開" });
     expect(draftsQuery).toHaveBeenLastCalledWith({ enabled: true });
     expect(
       within(dialog).getByRole("link", { name: "途中のルート" }),
-    ).toHaveAttribute("href", "/routes/12/details");
+    ).toHaveAttribute("href", "/routes/12/edit");
     expect(dialog).toContainElement(
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -390,6 +399,11 @@ describe("RouteCreateMap", () => {
     const user = userEvent.setup();
     render(<RouteCreateMap defaultCenter={defaultCenter} />);
     await user.click(screen.getByRole("button", { name: "地点を追加" }));
+    draftsQuery.mockReturnValue({
+      drafts: [{ id: 12, title: "途中のルート" }],
+      isLoading: false,
+      error: null,
+    });
     await user.click(screen.getByRole("button", { name: "ルート操作を開く" }));
     await user.click(screen.getByRole("menuitem", { name: "下書きから再開" }));
     expect(confirm).not.toHaveBeenCalled();
@@ -400,7 +414,7 @@ describe("RouteCreateMap", () => {
     expect(push).not.toHaveBeenCalled();
     confirm.mockReturnValue(true);
     await user.click(link);
-    expect(push).toHaveBeenCalledWith("/routes/12/details");
+    expect(push).toHaveBeenCalledWith("/routes/12/edit");
     await user.keyboard("{Escape}");
     expect(
       screen.getByRole("status", { name: "ルートの地点数" }),
@@ -509,5 +523,39 @@ describe("RouteCreateMap", () => {
     );
     expect(push).toHaveBeenCalledWith("/settings/profile");
     confirm.mockRestore();
+  });
+});
+
+describe("新規作成時の下書き案内", () => {
+  it("下書きがあれば自動表示し、閉じると再表示せず編集できる", async () => {
+    const user = userEvent.setup();
+    draftsQuery.mockReturnValue({
+      drafts: [{ id: 12, title: "途中のルート" }],
+      isLoading: false,
+      error: null,
+    });
+    const { rerender } = render(
+      <RouteCreateMap defaultCenter={defaultCenter} />,
+    );
+    expect(
+      screen.getByRole("dialog", { name: "下書きから再開" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "途中のルート" })).toHaveAttribute(
+      "href",
+      "/routes/12/edit",
+    );
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    rerender(<RouteCreateMap defaultCenter={defaultCenter} />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "地点を追加" }));
+    expect(
+      screen.getByRole("status", { name: "ルートの地点数" }),
+    ).toHaveTextContent("地点 1 / 27");
+  });
+
+  it("下書きがなければ地図をそのまま表示する", () => {
+    render(<RouteCreateMap defaultCenter={defaultCenter} />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "地点を追加" })).toBeEnabled();
   });
 });
