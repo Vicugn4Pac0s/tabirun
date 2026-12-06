@@ -104,13 +104,16 @@ export async function getRouteImages(
   if (!canViewRoute(route, userId)) return [];
   const images = await findOwnedRouteImages(database, userId, route.id);
   if (images.length === 0) return [];
-  const urls = await signRouteImageUrls(
-    images.map((image) => image.storagePath),
-  );
+  let urls: Map<string, string> | undefined;
+  try {
+    urls = await signRouteImageUrls(images.map((image) => image.storagePath));
+  } catch {
+    console.error("route images signing failed");
+  }
   return images.map(({ id, sortOrder, storagePath }) => ({
     id,
     sortOrder,
-    url: urls.get(storagePath) ?? null,
+    url: urls?.get(storagePath) ?? null,
   }));
 }
 

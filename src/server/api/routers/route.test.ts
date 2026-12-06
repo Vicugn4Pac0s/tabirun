@@ -347,6 +347,29 @@ describe("route.getById", () => {
     expect(signRouteImageUrls).toHaveBeenCalledWith([storagePath]);
   });
 
+  it("画像の署名URL発行に失敗しても全画像のURLをnullにして詳細を返す", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    findOwnedRouteImages.mockResolvedValue([
+      { id: 7, sortOrder: 0, storagePath: "routes/owner/1/first.webp" },
+      { id: 8, sortOrder: 1, storagePath: "routes/owner/1/second.webp" },
+    ]);
+    signRouteImageUrls.mockRejectedValue(new Error("Storage unavailable"));
+
+    try {
+      await expect(createCaller().getById({ id: 1 })).resolves.toMatchObject({
+        images: [
+          { id: 7, sortOrder: 0, url: null },
+          { id: 8, sortOrder: 1, url: null },
+        ],
+      });
+      expect(log).toHaveBeenCalledExactlyOnceWith(
+        "route images signing failed",
+      );
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("IDと所有者の条件で取得し、保存済みの経路を返す", async () => {
     await expect(createCaller().getById({ id: 1 })).resolves.toEqual({
       ...savedRoute,
