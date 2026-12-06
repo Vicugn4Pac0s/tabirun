@@ -28,9 +28,12 @@ describe("RouteCard", () => {
     expect(link).toHaveAttribute("href", "/routes/42");
     expect(within(link).getByText("6.0")).toBeInTheDocument();
     expect(within(link).getByText("目安 33分")).toBeInTheDocument();
-    expect(link.querySelector("img")).toHaveAttribute("alt", "");
+    expect(within(link).getByText("NO IMAGE").parentElement).toHaveStyle({
+      aspectRatio: "4 / 3",
+    });
+    expect(link.querySelector("img")).not.toBeInTheDocument();
   });
-  it("署名付きサムネイルを表示し、読み込めないときは仮画像に切り替える", () => {
+  it("署名付きサムネイルを表示し、読み込めないときはNO IMAGEに切り替える", () => {
     const thumbnailUrl = "https://storage.example.test/route.webp?token=signed";
     render(
       <RouteCard
@@ -43,12 +46,12 @@ describe("RouteCard", () => {
       />,
     );
     const image = screen.getByRole("link").querySelector("img");
-    expect(image).toHaveAttribute("src", thumbnailUrl);
     if (!image) throw new Error("画像が表示されていません");
+    expect(image).toHaveAttribute("src", thumbnailUrl);
+    expect(image).toHaveAttribute("alt", "");
     fireEvent.error(image);
-    expect(
-      screen.getByRole("link").querySelector("img")?.getAttribute("src"),
-    ).toContain("route-sample.jpg");
+    expect(screen.getByText("NO IMAGE")).toBeInTheDocument();
+    expect(image).not.toBeInTheDocument();
   });
 
   it("一覧でも縦長サムネイルは4:3の枠に全体を収める", async () => {

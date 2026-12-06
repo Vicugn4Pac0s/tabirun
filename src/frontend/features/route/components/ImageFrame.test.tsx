@@ -7,7 +7,7 @@ afterEach(cleanup);
 it("指定した比率で画像枠を表示する", () => {
   render(
     <ImageFrame
-      url="/images/route-sample.jpg"
+      url="https://storage.example.test/route.webp"
       alt="写真"
       aspectRatio="16 / 9"
     />,

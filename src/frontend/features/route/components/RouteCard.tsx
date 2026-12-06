@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import type { RouterOutputs } from "~/trpc/react";
 import type { Pace } from "~/frontend/types/pace";
@@ -33,13 +32,12 @@ export function RouteCard({ route, pace }: RouteCardProps) {
           url={route.thumbnailUrl}
           alt=""
           fallback={
-            <Image
-              src="/images/route-sample.jpg"
-              alt=""
-              fill
-              sizes="(min-width: 1152px) 347px, (min-width: 768px) 33vw, 75vw"
-              className="object-cover"
-            />
+            <span
+              aria-hidden="true"
+              className="flex h-full items-center justify-center text-sm font-medium tracking-wider text-muted-foreground"
+            >
+              NO IMAGE
+            </span>
           }
         />
       </div>
