@@ -12,6 +12,7 @@ import { useRouteDelete } from "../hooks/useRouteDelete";
 import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
+import { useRouteImagesQuery } from "../api/useRouteImagesQuery";
 import { ImageFrame } from "../components/ImageFrame";
 import { ImageCarousel } from "../components/ImageCarousel";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
@@ -19,16 +20,19 @@ import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWar
 import { getRoutePreviewMarkers } from "../lib/getRoutePreviewMarkers";
 
 type RouteDetailProps = {
-  route: Pick<
-    RouterOutputs["route"]["getById"],
-    "id" | "title" | "direction" | "points" | "directionErrorCode" | "images"
-  >;
+  route: RouterOutputs["route"]["getById"];
 };
 
 /** 保存済みルートの情報と、下見・編集・削除への操作を表示する。 */
 export function RouteDetail({ route }: RouteDetailProps) {
   const { remove, isDeleting } = useRouteDelete(route.id);
   const { pace, setPace, weightKg } = useRunEstimateInputs();
+  const { data: imageData, refetch: refetchImages } = useRouteImagesQuery(
+    route.id,
+    {
+      initialData: route,
+    },
+  );
   const { direction, directionErrorCode } = route;
   const warningCode =
     direction?.directionSource === "straight_line"
@@ -38,6 +42,7 @@ export function RouteDetail({ route }: RouteDetailProps) {
     warningCode ? { data: { code: warningCode } } : null,
     "saved",
   );
+
   return (
     <section className="space-y-8">
       <BackLink href="/">ホームへ戻る</BackLink>
@@ -121,11 +126,14 @@ export function RouteDetail({ route }: RouteDetailProps) {
             </nav>
           </div>
           <ImageCarousel label="ルート画像">
-            {route.images.map((image, index) => (
+            {imageData?.images.map((image, index) => (
               <ImageFrame
                 key={image.id}
                 url={image.url}
                 alt={`ルート画像 ${index + 1}`}
+                onImageLoadError={() =>
+                  void refetchImages({ cancelRefetch: false })
+                }
               />
             ))}
           </ImageCarousel>

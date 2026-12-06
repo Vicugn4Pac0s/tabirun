@@ -6,7 +6,8 @@ import { Button } from "~/frontend/components/ui/button";
 import { useCurrentUserQuery } from "~/frontend/features/user/api/useCurrentUserQuery";
 import { UserProfileSummary } from "~/frontend/features/user/components/UserProfileSummary";
 import { useRoutesQuery } from "~/frontend/features/route/api/useRoutesQuery";
-import { RouteList } from "~/frontend/features/route/components/RouteList";
+import { RouteCard } from "~/frontend/features/route/components/RouteCard";
+import { RouteCardList } from "~/frontend/features/route/components/RouteCardList";
 import { InlineError } from "~/frontend/components/app-ui/InlineError";
 import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
 
@@ -17,6 +18,7 @@ export function Dashboard() {
     routes,
     isLoading: routesLoading,
     error: routesError,
+    refreshThumbnailUrls,
   } = useRoutesQuery();
 
   return (
@@ -75,7 +77,16 @@ export function Dashboard() {
               </Button>
             </div>
           ) : (
-            <RouteList routes={routes} pace={user?.pace} />
+            <RouteCardList>
+              {routes.map((route) => (
+                <RouteCard
+                  key={route.id}
+                  route={route}
+                  pace={user?.pace}
+                  onThumbnailLoadError={refreshThumbnailUrls}
+                />
+              ))}
+            </RouteCardList>
           )}
         </section>
       </PageContainer>

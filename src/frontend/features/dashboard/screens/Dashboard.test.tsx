@@ -1,10 +1,17 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Dashboard } from "./Dashboard";
 
-const { routesQuery, userQuery } = vi.hoisted(() => ({
+const { routesQuery, userQuery, refreshThumbnailUrls } = vi.hoisted(() => ({
   routesQuery: vi.fn(),
   userQuery: vi.fn(),
+  refreshThumbnailUrls: vi.fn(),
 }));
 
 vi.mock("~/frontend/features/auth/components/AuthUserMenu", () => ({
@@ -36,12 +43,38 @@ beforeEach(() => {
     ],
     isLoading: false,
     error: null,
+    refreshThumbnailUrls,
   });
 });
 
 afterEach(cleanup);
 
 describe("Dashboard", () => {
+  it("サムネイルの読み込み失敗でルート一覧の署名URLを再取得する", () => {
+    routesQuery.mockReturnValue({
+      routes: [
+        {
+          id: 123,
+          title: "朝のルート",
+          distanceMeters: 5200,
+          thumbnailUrl: "https://storage.example.test/route.webp?token=expired",
+        },
+      ],
+      isLoading: false,
+      error: null,
+      refreshThumbnailUrls,
+    });
+    render(<Dashboard />);
+    const card = screen.getByRole("link", { name: /朝のルート/ });
+    const thumbnail = card.querySelector("img");
+    if (!thumbnail) throw new Error("サムネイルが表示されていません");
+
+    fireEvent.error(thumbnail);
+
+    expect(refreshThumbnailUrls).toHaveBeenCalledOnce();
+    expect(within(card).getByText("NO IMAGE")).toBeVisible();
+  });
+
   it("ログイン後はプロフィールと件数を表示し、導入文は表示しない", () => {
     render(<Dashboard />);
     expect(

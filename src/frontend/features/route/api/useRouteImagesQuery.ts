@@ -1,19 +1,25 @@
-import { api } from "~/trpc/react";
+import { api, type RouterOutputs } from "~/trpc/react";
 
-const SIGNED_URL_REFRESH_MS = 55 * 60 * 1000;
+const SIGNED_URL_STALE_MS = 55 * 60 * 1000;
 
-/** 編集中の画像一覧とサーバーの枚数上限を取得し、署名URLを期限前に更新する。 */
-export function useRouteImagesQuery(routeId: number) {
-  const { data, error, refetch } = api.route.getById.useQuery(
+type RouteImagesQueryOptions = {
+  initialData?: RouterOutputs["route"]["getById"];
+};
+
+/** 指定したルートの添付画像と枚数上限を取得する。 */
+export function useRouteImagesQuery(
+  routeId: number,
+  { initialData }: RouteImagesQueryOptions = {},
+) {
+  return api.route.getById.useQuery(
     { id: routeId },
     {
-      staleTime: SIGNED_URL_REFRESH_MS,
-      refetchInterval: SIGNED_URL_REFRESH_MS,
+      initialData,
+      staleTime: SIGNED_URL_STALE_MS,
       select: ({ images, maxImagesPerRoute }) => ({
         images,
         maxImagesPerRoute,
       }),
     },
   );
-  return { data, error, refetch };
 }

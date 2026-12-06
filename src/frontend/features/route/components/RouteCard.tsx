@@ -12,10 +12,15 @@ type RouteCardProps = {
     "id" | "title" | "distanceMeters" | "thumbnailUrl"
   >;
   pace?: Pace | null;
+  onThumbnailLoadError?: () => void;
 };
 
 /** サムネイル・名前・距離・目安時間を表示し、詳細へ進む。 */
-export function RouteCard({ route, pace }: RouteCardProps) {
+export function RouteCard({
+  route,
+  pace,
+  onThumbnailLoadError,
+}: RouteCardProps) {
   const distanceKm =
     route.distanceMeters != null && route.distanceMeters > 0
       ? route.distanceMeters / 1000
@@ -31,6 +36,7 @@ export function RouteCard({ route, pace }: RouteCardProps) {
         <ImageFrame
           url={route.thumbnailUrl}
           alt=""
+          onImageLoadError={onThumbnailLoadError}
           fallback={
             <span
               aria-hidden="true"

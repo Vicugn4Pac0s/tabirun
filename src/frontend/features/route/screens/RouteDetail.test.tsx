@@ -17,11 +17,14 @@ vi.mock("embla-carousel-react", () => ({
   default: () => [() => undefined, undefined],
 }));
 
-const { remove, deletionStatus, renderMapView } = vi.hoisted(() => ({
-  remove: vi.fn(),
-  deletionStatus: { isDeleting: false },
-  renderMapView: vi.fn(),
-}));
+const { remove, deletionStatus, renderMapView, useRouteImagesQuery } =
+  vi.hoisted(() => ({
+    remove: vi.fn(),
+    deletionStatus: { isDeleting: false },
+    renderMapView: vi.fn(),
+    useRouteImagesQuery: vi.fn(),
+  }));
+vi.mock("../api/useRouteImagesQuery", () => ({ useRouteImagesQuery }));
 vi.mock("../hooks/useRouteDelete", () => ({
   useRouteDelete: () => ({ remove, isDeleting: deletionStatus.isDeleting }),
 }));
@@ -40,17 +43,32 @@ vi.mock("~/frontend/features/pace/components/PaceSelect", () => ({
 const route = {
   id: 1,
   title: "朝のルート",
+  status: "completed",
+  createdById: "owner",
+  createdAt: new Date("2026-10-24"),
+  updatedAt: null,
   direction: null,
-  directionErrorCode: null,
+  directionErrorCode: "INTERNAL_SERVER_ERROR",
   images: [],
+  maxImagesPerRoute: 10,
   points: [
     { lat: 35, lng: 135 },
     { lat: 36, lng: 136 },
   ],
-};
+} satisfies ComponentProps<typeof RouteDetail>["route"];
 beforeEach(() => {
   vi.clearAllMocks();
   deletionStatus.isDeleting = false;
+  useRouteImagesQuery.mockImplementation(
+    (
+      _routeId: number,
+      {
+        initialData,
+      }: { initialData: ComponentProps<typeof RouteDetail>["route"] },
+    ) => ({
+      data: { images: initialData.images },
+    }),
+  );
 });
 afterEach(cleanup);
 
@@ -72,7 +90,6 @@ describe("RouteDetail", () => {
       "/routes/1/details",
     );
     expect(screen.getByText("距離を表示できません。")).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(
       screen.getByRole("region", { name: "ルートの地図" }),
     ).toBeInTheDocument();
@@ -118,6 +135,36 @@ describe("RouteDetail", () => {
     expect(gallery.getAllByRole("listitem")).toHaveLength(2);
   });
 
+  it("読み込み失敗で署名URLを更新し、更新後も失敗したら再取得を繰り返さない", () => {
+    const expiredUrl = "https://storage.example.test/route.webp?token=expired";
+    const freshUrl = "https://storage.example.test/route.webp?token=fresh";
+    const refetch = vi.fn();
+    const image = { id: 1, sortOrder: 0, url: expiredUrl };
+    const routeWithImage = { ...route, images: [image] };
+    useRouteImagesQuery.mockReturnValue({ data: { images: [image] }, refetch });
+    const { rerender } = render(<RouteDetail route={routeWithImage} />);
+
+    expect(useRouteImagesQuery).toHaveBeenCalledWith(route.id, {
+      initialData: routeWithImage,
+    });
+    expect(refetch).not.toHaveBeenCalled();
+    fireEvent.error(screen.getByRole("img", { name: "ルート画像 1" }));
+    expect(refetch).toHaveBeenCalledExactlyOnceWith({ cancelRefetch: false });
+    expect(screen.getByText("画像を表示できません")).toBeVisible();
+
+    useRouteImagesQuery.mockReturnValue({
+      data: { images: [{ ...image, url: freshUrl }] },
+      refetch,
+    });
+    rerender(<RouteDetail route={routeWithImage} />);
+
+    const updatedImage = screen.getByRole("img", { name: "ルート画像 1" });
+    expect(updatedImage).toHaveAttribute("src", freshUrl);
+    fireEvent.error(updatedImage);
+    expect(refetch).toHaveBeenCalledOnce();
+    expect(screen.getByText("画像を表示できません")).toBeVisible();
+  });
+
   it("横長と縦長の枠の高さを揃え、縦長は全体を表示する", async () => {
     render(
       <RouteDetail
@@ -157,6 +204,7 @@ describe("RouteDetail", () => {
       <RouteDetail
         route={{
           ...route,
+          directionErrorCode: null,
           direction: {
             directionSource: "routes_api",
             encodedPolyline: "saved",
@@ -208,6 +256,7 @@ describe("RouteDetail", () => {
       <RouteDetail
         route={{
           ...route,
+          directionErrorCode: null,
           direction: {
             directionSource: "straight_line",
             encodedPolyline: null,

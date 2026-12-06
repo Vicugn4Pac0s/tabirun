@@ -1,13 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 type ImageFrameProps = {
   url: string | null;
   alt: string;
   fallback?: ReactNode;
   aspectRatio?: CSSProperties["aspectRatio"];
+  onImageLoadError?: () => void;
 };
 
 /** 既定では4:3の枠で画像を表示する。縦長は全体を収め、画像が表示できない場合はfallbackを使う。 */
@@ -16,9 +17,11 @@ export function ImageFrame({
   alt,
   fallback,
   aspectRatio = "4 / 3",
+  onImageLoadError,
 }: ImageFrameProps) {
   const [isPortrait, setIsPortrait] = useState(false);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const requestedRetry = useRef(false);
 
   return (
     <div className="relative overflow-hidden bg-muted" style={{ aspectRatio }}>
@@ -29,8 +32,15 @@ export function ImageFrame({
           fill
           unoptimized
           className={isPortrait ? "object-contain" : "object-cover"}
-          onError={() => setFailedUrl(url)}
+          onError={() => {
+            setFailedUrl(url);
+            if (!requestedRetry.current && onImageLoadError) {
+              requestedRetry.current = true;
+              onImageLoadError();
+            }
+          }}
           onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => {
+            requestedRetry.current = false;
             setIsPortrait(naturalWidth < naturalHeight);
           }}
         />

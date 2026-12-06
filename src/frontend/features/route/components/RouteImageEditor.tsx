@@ -69,7 +69,11 @@ export function RouteImageEditor({
         <ImageCarousel label="ルート画像">
           {images.map((image, index) => (
             <div key={image.id} className="relative">
-              <ImageFrame url={image.url} alt={`ルート画像 ${index + 1}`} />
+              <ImageFrame
+                url={image.url}
+                alt={`ルート画像 ${index + 1}`}
+                onImageLoadError={() => void refetch({ cancelRefetch: false })}
+              />
               <IconButton
                 icon={Trash2}
                 variant="destructiveOverlay"
