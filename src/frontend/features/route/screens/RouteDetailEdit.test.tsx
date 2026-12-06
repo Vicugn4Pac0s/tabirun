@@ -14,6 +14,9 @@ vi.mock("../hooks/useRouteDetailEdit", () => ({
     confirmNavigation: () => true,
   }),
 }));
+vi.mock("../components/RouteImageEditor", () => ({
+  RouteImageEditor: () => null,
+}));
 afterEach(cleanup);
 
 describe("RouteDetailEditの戻りリンク", () => {
@@ -22,6 +25,8 @@ describe("RouteDetailEditの戻りリンク", () => {
       <RouteDetailEdit
         route={{
           id: 42,
+          images: [],
+          maxImagesPerRoute: 10,
           title: "下書き",
           status: "draft",
           direction: null,
@@ -33,6 +38,12 @@ describe("RouteDetailEditの戻りリンク", () => {
       "href",
       "/",
     );
+    expect(
+      screen.getByRole("heading", { level: 2, name: "ルート名" }),
+    ).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "ルート名" })).toHaveValue(
+      "下書き",
+    );
     expect(screen.queryByRole("link", { name: "ルート詳細に戻る" })).toBeNull();
     expect(screen.queryByRole("link", { name: "ルート作成に戻る" })).toBeNull();
   });
@@ -42,6 +53,8 @@ describe("RouteDetailEditの戻りリンク", () => {
       <RouteDetailEdit
         route={{
           id: 42,
+          images: [],
+          maxImagesPerRoute: 10,
           title: "完了済み",
           status: "completed",
           direction: null,
@@ -75,6 +88,8 @@ describe("RouteDetailEditの戻りリンク", () => {
         <RouteDetailEdit
           route={{
             id: 42,
+            images: [],
+            maxImagesPerRoute: 10,
             title: "ルート",
             status: "completed",
             direction,

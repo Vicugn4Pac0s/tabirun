@@ -270,6 +270,7 @@ describe("route.getById", () => {
       direction: { ...snapshot, path: points },
       directionErrorCode: null,
       images: [],
+      maxImagesPerRoute: 10,
     });
     expect(selectWhere).toHaveBeenCalledWith(
       and(eq(routes.id, 1), eq(routes.createdById, "owner")),
@@ -379,6 +380,7 @@ describe("route.getById", () => {
         ...savedRoute,
         points,
         images: [],
+        maxImagesPerRoute: 10,
         direction: null,
         directionErrorCode: "INTERNAL_SERVER_ERROR",
       });

@@ -27,6 +27,7 @@ import {
 } from "~/server/features/direction/domain";
 import { findReusableDirectionPreview } from "~/server/features/direction/repository";
 import { tryGetDirection } from "~/server/features/direction/service";
+import { getPlanLimits } from "~/server/quota/config";
 import { hasQuotaRemaining } from "~/server/quota/service";
 import { getRouteImages, removeDeletedRouteImages } from "./images/service";
 import type { routes } from "~/server/db/schema";
@@ -77,7 +78,11 @@ export async function getRouteDetail(
     };
   });
   const images = await getRouteImages(database, detail, userId);
-  return { ...detail, images };
+  return {
+    ...detail,
+    images,
+    maxImagesPerRoute: getPlanLimits().maxImagesPerRoute,
+  };
 }
 
 /** 地点を下書きとして登録し、経路を計算・保存してIDを返す。経路取得失敗でも地点は保存する。 */
