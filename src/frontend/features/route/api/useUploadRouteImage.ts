@@ -2,14 +2,18 @@ import { api } from "~/trpc/react";
 
 const ROUTE_IMAGE_BUCKET = "route-images";
 
-/** 署名でアップロードし、添付の確定が成功した時点でルート詳細を再取得する。 */
+/** 署名でアップロードし、添付の確定が成功した時点でルート詳細と一覧を再取得する。 */
 export function useUploadRouteImage() {
   const utils = api.useUtils();
   const { mutateAsync: createUploadUrl } =
     api.routeImage.createUploadUrl.useMutation();
   const { mutateAsync: confirm } = api.routeImage.confirm.useMutation({
-    onSuccess: (_data, input) =>
-      utils.route.getById.invalidate({ id: input.routeId }),
+    onSuccess: async (_data, input) => {
+      await Promise.all([
+        utils.route.getById.invalidate({ id: input.routeId }),
+        utils.route.getByUser.invalidate(),
+      ]);
+    },
   });
 
   async function uploadRouteImage(routeId: number, image: Blob) {

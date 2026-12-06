@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import type { RouterOutputs } from "~/trpc/react";
 import type { Pace } from "~/frontend/types/pace";
 import { calcMinutesFromDistanceAndPace } from "~/frontend/lib/running";
@@ -7,13 +10,18 @@ import { calcMinutesFromDistanceAndPace } from "~/frontend/lib/running";
 type RouteCardProps = {
   route: Pick<
     RouterOutputs["route"]["getByUser"][number],
-    "id" | "title" | "distanceMeters"
+    "id" | "title" | "distanceMeters" | "thumbnailUrl"
   >;
   pace?: Pace | null;
 };
 
-/** 仮画像・名前・保存済み距離・設定ペースからの目安時間を表示し、詳細へ進む。 */
+/** サムネイル・名前・距離・目安時間を表示し、詳細へ進む。 */
 export function RouteCard({ route, pace }: RouteCardProps) {
+  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(
+    null,
+  );
+  const thumbnailUrl =
+    route.thumbnailUrl === failedThumbnailUrl ? null : route.thumbnailUrl;
   const distanceKm =
     route.distanceMeters != null && route.distanceMeters > 0
       ? route.distanceMeters / 1000
@@ -27,7 +35,11 @@ export function RouteCard({ route, pace }: RouteCardProps) {
     >
       <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-muted">
         <Image
-          src="/images/route-sample.jpg"
+          src={thumbnailUrl ?? "/images/route-sample.jpg"}
+          unoptimized={thumbnailUrl !== null}
+          onError={
+            thumbnailUrl ? () => setFailedThumbnailUrl(thumbnailUrl) : undefined
+          }
           alt=""
           fill
           sizes="(min-width: 1152px) 347px, (min-width: 768px) 33vw, 75vw"

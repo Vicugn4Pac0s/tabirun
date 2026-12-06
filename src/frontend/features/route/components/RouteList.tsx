@@ -5,7 +5,7 @@ import { RouteCard } from "./RouteCard";
 type RouteListProps = {
   routes: Pick<
     RouterOutputs["route"]["getByUser"][number],
-    "id" | "title" | "distanceMeters"
+    "id" | "title" | "distanceMeters" | "thumbnailUrl"
   >[];
   pace?: Pace | null;
 };

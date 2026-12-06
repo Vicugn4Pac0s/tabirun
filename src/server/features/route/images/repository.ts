@@ -4,6 +4,32 @@ import { and, asc, eq, inArray } from "drizzle-orm";
 import type { db } from "~/server/db";
 import { routeImages, routes } from "~/server/db/schema";
 
+/** 指定した所有ルートごとに、表示順の先頭画像のパスを1件返す。 */
+export function findFirstRouteImages(
+  database: Pick<typeof db, "selectDistinctOn">,
+  userId: string,
+  routeIds: number[],
+) {
+  return database
+    .selectDistinctOn([routeImages.routeId], {
+      routeId: routeImages.routeId,
+      storagePath: routeImages.storagePath,
+    })
+    .from(routeImages)
+    .innerJoin(routes, eq(routeImages.routeId, routes.id))
+    .where(
+      and(
+        inArray(routeImages.routeId, routeIds),
+        eq(routes.createdById, userId),
+      ),
+    )
+    .orderBy(
+      asc(routeImages.routeId),
+      asc(routeImages.sortOrder),
+      asc(routeImages.id),
+    );
+}
+
 /** 指定ユーザーが所有するルートの画像を表示順で返す。 */
 export function findOwnedRouteImages(
   database: Pick<typeof db, "select">,

@@ -16,6 +16,7 @@ const meta = {
       id: 1,
       title: "川沿いを走るランニングコース",
       distanceMeters: 5200,
+      thumbnailUrl: null,
     },
     pace: "6:10",
   },
@@ -26,5 +27,12 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 export const Unmeasured: Story = {
-  args: { route: { id: 2, title: "距離のないルート", distanceMeters: null } },
+  args: {
+    route: {
+      id: 2,
+      title: "距離のないルート",
+      distanceMeters: null,
+      thumbnailUrl: null,
+    },
+  },
 };

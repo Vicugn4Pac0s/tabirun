@@ -29,6 +29,7 @@ beforeEach(() => {
         id: 123,
         title: "朝のルート",
         distanceMeters: 5200,
+        thumbnailUrl: null,
         createdAt: new Date("2026-10-24"),
         updatedAt: null,
       },

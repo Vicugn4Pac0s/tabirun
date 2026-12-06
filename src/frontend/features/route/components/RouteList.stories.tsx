@@ -14,9 +14,24 @@ const meta = {
   ],
   args: {
     routes: [
-      { id: 1, title: "川沿いのランニングコース", distanceMeters: 5200 },
-      { id: 2, title: "公園を巡るルート", distanceMeters: 6000 },
-      { id: 3, title: "街中を走るルート", distanceMeters: 7600 },
+      {
+        id: 1,
+        title: "川沿いのランニングコース",
+        distanceMeters: 5200,
+        thumbnailUrl: "/images/home-hero.jpg",
+      },
+      {
+        id: 2,
+        title: "公園を巡るルート",
+        distanceMeters: 6000,
+        thumbnailUrl: null,
+      },
+      {
+        id: 3,
+        title: "街中を走るルート",
+        distanceMeters: 7600,
+        thumbnailUrl: null,
+      },
     ],
     pace: "6:10",
   },
