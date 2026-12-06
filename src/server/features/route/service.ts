@@ -28,6 +28,7 @@ import {
 import { findReusableDirectionPreview } from "~/server/features/direction/repository";
 import { tryGetDirection } from "~/server/features/direction/service";
 import { hasQuotaRemaining } from "~/server/quota/service";
+import { getRouteImages, removeDeletedRouteImages } from "./images/service";
 import type { routes } from "~/server/db/schema";
 
 type RouteDirectionDb = Pick<
@@ -59,7 +60,7 @@ export async function getRouteDetail(
   userId: string,
   id: number,
 ) {
-  return database.transaction(async (tx) => {
+  const detail = await database.transaction(async (tx) => {
     const row = await findOwnedRouteForUpdate(tx, userId, id);
     if (!row) throw new TRPCError({ code: "NOT_FOUND" });
     const route = toRoute(row);
@@ -75,6 +76,8 @@ export async function getRouteDetail(
       ...directionResult,
     };
   });
+  const images = await getRouteImages(database, detail, userId);
+  return { ...detail, images };
 }
 
 /** 地点を下書きとして登録し、経路を計算・保存してIDを返す。経路取得失敗でも地点は保存する。 */
@@ -172,6 +175,7 @@ export async function deleteRoute(
 ): Promise<void> {
   const deleted = await deleteOwnedRoute(database, userId, id);
   if (deleted.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
+  await removeDeletedRouteImages(userId, id);
 }
 
 /**

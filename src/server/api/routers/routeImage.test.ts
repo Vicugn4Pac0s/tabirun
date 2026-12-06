@@ -1,0 +1,184 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { db } from "~/server/db";
+import { routeImageRouter } from "./routeImage";
+
+const mocks = vi.hoisted(() => ({
+  select: vi.fn(),
+  from: vi.fn(),
+  where: vi.fn(),
+  lock: vi.fn(),
+  transaction: vi.fn(),
+  findOwnedRouteImages: vi.fn(),
+  insertRouteImage: vi.fn(),
+  deleteOwnedRouteImage: vi.fn(),
+  signRouteImageUpload: vi.fn(),
+  routeImageExists: vi.fn(),
+  removeRouteImageFile: vi.fn(),
+}));
+
+vi.mock("server-only", () => ({}));
+vi.mock("~/env", () => ({ env: { NODE_ENV: "test" } }));
+vi.mock("~/server/auth", () => ({ auth: vi.fn() }));
+vi.mock("~/server/db", () => ({
+  db: { transaction: mocks.transaction, select: mocks.select },
+}));
+vi.mock("~/server/features/route/images/repository", () => ({
+  findOwnedRouteImages: mocks.findOwnedRouteImages,
+  insertRouteImage: mocks.insertRouteImage,
+  deleteOwnedRouteImage: mocks.deleteOwnedRouteImage,
+}));
+vi.mock("~/server/features/route/images/client", () => ({
+  signRouteImageUpload: mocks.signRouteImageUpload,
+  routeImageExists: mocks.routeImageExists,
+  removeRouteImageFile: mocks.removeRouteImageFile,
+}));
+
+const routeId = 1;
+const filename = "d9428888-122b-4be1-8b03-5a48280bd231.webp";
+const path = `routes/owner/${routeId}/${filename}`;
+
+function caller(userId: string | null = "owner") {
+  return routeImageRouter.createCaller({
+    db,
+    headers: new Headers(),
+    session: userId ? { user: { id: userId }, expires: "2099-01-01" } : null,
+  });
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.transaction.mockImplementation(
+    (callback: (tx: typeof db) => Promise<unknown>) => callback(db),
+  );
+  mocks.select.mockReturnValue({ from: mocks.from });
+  mocks.from.mockReturnValue({ where: mocks.where });
+  mocks.where.mockReturnValue({ for: mocks.lock });
+  mocks.lock.mockResolvedValue([{ id: routeId, createdById: "owner" }]);
+  mocks.findOwnedRouteImages.mockResolvedValue([]);
+});
+
+describe("routeImage", () => {
+  it("未ログインの利用者にはアップロードURLを発行しない", async () => {
+    await expect(
+      caller(null).createUploadUrl({ routeId }),
+    ).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("所有ルートのプレフィックスに新しいWebPパスを発行する", async () => {
+    mocks.signRouteImageUpload.mockImplementation((path: string) => ({
+      path,
+      token: "upload-token",
+      storageUrl: "https://storage.example.test/storage/v1",
+    }));
+
+    const upload = await caller().createUploadUrl({ routeId });
+    expect(upload.path).toMatch(/^routes\/owner\/1\/[0-9a-f-]{36}\.webp$/);
+    expect(upload.token).toBe("upload-token");
+    expect(mocks.lock).toHaveBeenCalledWith("update");
+  });
+
+  it("他人のルートではアップロードも確定も拒否する", async () => {
+    mocks.lock.mockResolvedValue([]);
+    await expect(
+      caller("other").createUploadUrl({ routeId }),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(
+      caller("other").confirm({ routeId, path: `routes/other/1/${filename}` }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(mocks.signRouteImageUpload).not.toHaveBeenCalled();
+    expect(mocks.routeImageExists).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    `routes/other/1/${filename}`,
+    `routes/owner/10/${filename}`,
+    `routes/owner/1/../1/${filename}`,
+    "routes/owner/1/not-a-uuid.webp",
+  ])("ルート画像として無効なパスを拒否する (%s)", async (path) => {
+    await expect(caller().confirm({ routeId, path })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("10枚ある場合は署名発行と新しい確定の両方を拒否する", async () => {
+    mocks.findOwnedRouteImages.mockResolvedValue(
+      Array.from({ length: 10 }, (_, id) => ({
+        id,
+        sortOrder: id,
+        storagePath: `existing-${id}`,
+      })),
+    );
+    await expect(caller().createUploadUrl({ routeId })).rejects.toMatchObject({
+      code: "TOO_MANY_REQUESTS",
+    });
+    await expect(caller().confirm({ routeId, path })).rejects.toMatchObject({
+      code: "TOO_MANY_REQUESTS",
+    });
+    expect(mocks.signRouteImageUpload).not.toHaveBeenCalled();
+    expect(mocks.insertRouteImage).not.toHaveBeenCalled();
+  });
+
+  it("実在する10枚目の画像をルートの行ロック下で登録する", async () => {
+    mocks.findOwnedRouteImages.mockResolvedValue(
+      Array.from({ length: 9 }, (_, id) => ({
+        id,
+        sortOrder: id,
+        storagePath: `existing-${id}`,
+      })),
+    );
+    mocks.routeImageExists.mockResolvedValue(true);
+    mocks.insertRouteImage.mockResolvedValue({ id: 10 });
+    await expect(caller().confirm({ routeId, path })).resolves.toEqual({
+      id: 10,
+    });
+    expect(mocks.lock).toHaveBeenCalledWith("update");
+    expect(mocks.routeImageExists).toHaveBeenCalledWith(path);
+    expect(mocks.insertRouteImage).toHaveBeenCalledWith(db, {
+      routeId,
+      storagePath: path,
+      sortOrder: 9,
+    });
+  });
+
+  it("未アップロードのパスは登録しない", async () => {
+    mocks.routeImageExists.mockResolvedValue(false);
+    await expect(caller().confirm({ routeId, path })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    expect(mocks.insertRouteImage).not.toHaveBeenCalled();
+  });
+
+  it("同じパスを再確定しても画像を追加しない", async () => {
+    mocks.findOwnedRouteImages.mockResolvedValue([
+      { id: 7, storagePath: path, sortOrder: 0 },
+    ]);
+    await expect(caller().confirm({ routeId, path })).resolves.toEqual({
+      id: 7,
+    });
+    expect(mocks.insertRouteImage).not.toHaveBeenCalled();
+  });
+
+  it("他人の画像を削除できない", async () => {
+    mocks.deleteOwnedRouteImage.mockResolvedValue(undefined);
+    await expect(caller("other").delete({ imageId: 7 })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    expect(mocks.deleteOwnedRouteImage).toHaveBeenCalledWith(db, "other", 7);
+    expect(mocks.removeRouteImageFile).not.toHaveBeenCalled();
+  });
+
+  it("画像のDB削除が成功したあとでStorageから削除する", async () => {
+    mocks.deleteOwnedRouteImage.mockResolvedValue({ storagePath: path });
+    await expect(caller().delete({ imageId: 7 })).resolves.toBeUndefined();
+    expect(mocks.deleteOwnedRouteImage).toHaveBeenCalledBefore(
+      mocks.removeRouteImageFile,
+    );
+    expect(mocks.removeRouteImageFile).toHaveBeenCalledWith(path);
+  });
+});

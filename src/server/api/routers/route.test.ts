@@ -30,6 +30,9 @@ const {
   hasQuotaRemaining,
   incrementQuota,
   computeRoute,
+  findOwnedRouteImages,
+  signRouteImageUrls,
+  removeRouteImageFolder,
 } = vi.hoisted(() => ({
   findFirst: vi.fn(),
   select: vi.fn(),
@@ -49,6 +52,9 @@ const {
   hasQuotaRemaining: vi.fn(),
   incrementQuota: vi.fn(),
   computeRoute: vi.fn(),
+  findOwnedRouteImages: vi.fn(),
+  signRouteImageUrls: vi.fn(),
+  removeRouteImageFolder: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("~/env", () => ({ env: { NODE_ENV: "test" } }));
@@ -63,6 +69,13 @@ vi.mock("~/server/db", () => ({
   },
 }));
 vi.mock("~/server/auth", () => ({ auth: vi.fn() }));
+vi.mock("~/server/features/route/images/repository", () => ({
+  findOwnedRouteImages,
+}));
+vi.mock("~/server/features/route/images/client", () => ({
+  signRouteImageUrls,
+  removeRouteImageFolder,
+}));
 vi.mock("~/server/features/direction/client", () => ({ computeRoute }));
 vi.mock("~/server/quota/service", () => ({
   hasQuotaRemaining,
@@ -126,6 +139,7 @@ const updateInput = { id: 1, points };
 beforeEach(() => {
   vi.resetAllMocks();
   hasQuotaRemaining.mockResolvedValue(true);
+  findOwnedRouteImages.mockResolvedValue([]);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(now);
   transaction.mockImplementation(
@@ -235,12 +249,27 @@ describe("route.getById", () => {
     expect(computeRoute).not.toHaveBeenCalled();
   });
 
+  it("所有者にはストレージパスを含めず画像の署名URLを返す", async () => {
+    const storagePath = "routes/owner/1/image.webp";
+    const url = "https://storage.example.test/signed-image";
+    findOwnedRouteImages.mockResolvedValue([
+      { id: 7, sortOrder: 0, storagePath },
+    ]);
+    signRouteImageUrls.mockResolvedValue(new Map([[storagePath, url]]));
+
+    await expect(createCaller().getById({ id: 1 })).resolves.toMatchObject({
+      images: [{ id: 7, sortOrder: 0, url }],
+    });
+    expect(signRouteImageUrls).toHaveBeenCalledWith([storagePath]);
+  });
+
   it("IDと所有者の条件で取得し、保存済みの経路を返す", async () => {
     await expect(createCaller().getById({ id: 1 })).resolves.toEqual({
       ...savedRoute,
       points,
       direction: { ...snapshot, path: points },
       directionErrorCode: null,
+      images: [],
     });
     expect(selectWhere).toHaveBeenCalledWith(
       and(eq(routes.id, 1), eq(routes.createdById, "owner")),
@@ -291,6 +320,8 @@ describe("route.getById", () => {
     await expect(
       createCaller("other").getById({ id: 1 }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(findOwnedRouteImages).not.toHaveBeenCalled();
+    expect(signRouteImageUrls).not.toHaveBeenCalled();
     expect(selectWhere).toHaveBeenCalledWith(
       and(eq(routes.id, 1), eq(routes.createdById, "other")),
     );
@@ -347,6 +378,7 @@ describe("route.getById", () => {
       expect(result).toEqual({
         ...savedRoute,
         points,
+        images: [],
         direction: null,
         directionErrorCode: "INTERNAL_SERVER_ERROR",
       });
@@ -615,6 +647,7 @@ describe("route.delete", () => {
     await expect(createCaller().delete({ id: 1 })).resolves.toBeUndefined();
 
     expect(remove).toHaveBeenCalledWith(routes);
+    expect(removeRouteImageFolder).toHaveBeenCalledWith("routes/owner/1");
     expect(removeWhere).toHaveBeenCalledWith(
       and(eq(routes.id, 1), eq(routes.createdById, "owner")),
     );
@@ -630,6 +663,7 @@ describe("route.delete", () => {
       and(eq(routes.id, 1), eq(routes.createdById, "other")),
     );
     expect(removeWhere).toHaveBeenCalledOnce();
+    expect(removeRouteImageFolder).not.toHaveBeenCalled();
   });
 
   it("存在しないルートは NOT_FOUND を返す", async () => {
