@@ -1,11 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import { useId, useRef } from "react";
 import type { RouterOutputs } from "~/trpc/react";
 import { Button } from "~/frontend/components/ui/button";
 import { useRouteImagesQuery } from "../api/useRouteImagesQuery";
 import { useRouteImageActions } from "../hooks/useRouteImageActions";
+import { ImageFrame } from "./ImageFrame";
 
 type RouteImageEditorProps = {
   routeId: number;
@@ -66,21 +66,7 @@ export function RouteImageEditor({
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {images.map((image, index) => (
             <li key={image.id} className="min-w-0 space-y-2">
-              <div className="relative aspect-square overflow-hidden rounded-md bg-muted">
-                {image.url ? (
-                  <Image
-                    src={image.url}
-                    alt={`ルート画像 ${index + 1}`}
-                    fill
-                    unoptimized
-                    className="object-contain"
-                  />
-                ) : (
-                  <span className="flex h-full items-center justify-center p-2 text-center text-sm text-muted-foreground">
-                    画像を表示できません
-                  </span>
-                )}
-              </div>
+              <ImageFrame url={image.url} alt={`ルート画像 ${index + 1}`} />
               <Button
                 type="button"
                 variant="outline"

@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
 import type { RouterOutputs } from "~/trpc/react";
 import type { Pace } from "~/frontend/types/pace";
 import { calcMinutesFromDistanceAndPace } from "~/frontend/lib/running";
+import { ImageFrame } from "./ImageFrame";
 
 type RouteCardProps = {
   route: Pick<
@@ -17,11 +17,6 @@ type RouteCardProps = {
 
 /** サムネイル・名前・距離・目安時間を表示し、詳細へ進む。 */
 export function RouteCard({ route, pace }: RouteCardProps) {
-  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string | null>(
-    null,
-  );
-  const thumbnailUrl =
-    route.thumbnailUrl === failedThumbnailUrl ? null : route.thumbnailUrl;
   const distanceKm =
     route.distanceMeters != null && route.distanceMeters > 0
       ? route.distanceMeters / 1000
@@ -33,17 +28,19 @@ export function RouteCard({ route, pace }: RouteCardProps) {
       href={`/routes/${route.id}`}
       className="block h-full min-w-0 rounded-lg text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
     >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-muted">
-        <Image
-          src={thumbnailUrl ?? "/images/route-sample.jpg"}
-          unoptimized={thumbnailUrl !== null}
-          onError={
-            thumbnailUrl ? () => setFailedThumbnailUrl(thumbnailUrl) : undefined
-          }
+      <div className="overflow-hidden rounded-lg">
+        <ImageFrame
+          url={route.thumbnailUrl}
           alt=""
-          fill
-          sizes="(min-width: 1152px) 347px, (min-width: 768px) 33vw, 75vw"
-          className="object-cover"
+          fallback={
+            <Image
+              src="/images/route-sample.jpg"
+              alt=""
+              fill
+              sizes="(min-width: 1152px) 347px, (min-width: 768px) 33vw, 75vw"
+              className="object-cover"
+            />
+          }
         />
       </div>
       <div className="mt-3 md:mt-4">

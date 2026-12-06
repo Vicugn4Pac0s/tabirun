@@ -3,6 +3,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -45,7 +46,32 @@ describe("RouteCard", () => {
     expect(image).toHaveAttribute("src", thumbnailUrl);
     if (!image) throw new Error("画像が表示されていません");
     fireEvent.error(image);
-    expect(image.getAttribute("src")).toContain("route-sample.jpg");
+    expect(
+      screen.getByRole("link").querySelector("img")?.getAttribute("src"),
+    ).toContain("route-sample.jpg");
+  });
+
+  it("一覧でも縦長サムネイルは4:3の枠に全体を収める", async () => {
+    render(
+      <RouteCard
+        route={{
+          id: 42,
+          title: "縦長の写真があるルート",
+          distanceMeters: 6000,
+          thumbnailUrl: "https://storage.example.test/portrait.webp",
+        }}
+      />,
+    );
+    const image = screen.getByRole("link").querySelector("img");
+    if (!image) throw new Error("画像が表示されていません");
+    Object.defineProperties(image, {
+      naturalWidth: { value: 800 },
+      naturalHeight: { value: 1600 },
+    });
+    fireEvent.load(image);
+
+    await waitFor(() => expect(image).toHaveClass("object-contain"));
+    expect(image.parentElement).toHaveStyle({ aspectRatio: "4 / 3" });
   });
 
   it("距離がなければ距離と時間を未計測表示にする", () => {

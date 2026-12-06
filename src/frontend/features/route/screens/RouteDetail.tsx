@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { BackLink } from "~/frontend/components/app-ui/BackLink";
 import { Pencil, Trash2 } from "lucide-react";
@@ -12,6 +11,7 @@ import { useRouteDelete } from "../hooks/useRouteDelete";
 import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
+import { ImageFrame } from "../components/ImageFrame";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
 import { getRoutePreviewMarkers } from "../lib/getRoutePreviewMarkers";
@@ -139,23 +139,8 @@ export function RouteDetail({ route }: RouteDetailProps) {
           className="grid grid-cols-2 gap-3 sm:grid-cols-3"
         >
           {route.images.map((image, index) => (
-            <li
-              key={image.id}
-              className="relative aspect-square overflow-hidden rounded-md bg-muted"
-            >
-              {image.url ? (
-                <Image
-                  src={image.url}
-                  alt={`ルート画像 ${index + 1}`}
-                  fill
-                  unoptimized
-                  className="object-contain"
-                />
-              ) : (
-                <span className="flex h-full items-center justify-center p-2 text-center text-sm text-muted-foreground">
-                  画像を表示できません
-                </span>
-              )}
+            <li key={image.id}>
+              <ImageFrame url={image.url} alt={`ルート画像 ${index + 1}`} />
             </li>
           ))}
         </ul>

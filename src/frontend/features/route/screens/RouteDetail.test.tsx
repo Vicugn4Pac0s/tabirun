@@ -1,5 +1,12 @@
 import userEvent from "@testing-library/user-event";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RouteDetail } from "./RouteDetail";
 import type { ComponentProps } from "react";
@@ -105,6 +112,40 @@ describe("RouteDetail", () => {
     );
     expect(gallery.getByText("画像を表示できません")).toBeVisible();
     expect(gallery.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("横長と縦長の枠の高さを揃え、縦長は全体を表示する", async () => {
+    render(
+      <RouteDetail
+        route={{
+          ...route,
+          images: [
+            {
+              id: 1,
+              sortOrder: 0,
+              url: "https://storage.example.test/landscape.webp",
+            },
+            {
+              id: 2,
+              sortOrder: 1,
+              url: "https://storage.example.test/portrait.webp",
+            },
+          ],
+        }}
+      />,
+    );
+    const landscape = screen.getByRole("img", { name: "ルート画像 1" });
+    const portrait = screen.getByRole("img", { name: "ルート画像 2" });
+    Object.defineProperties(portrait, {
+      naturalWidth: { value: 800 },
+      naturalHeight: { value: 1600 },
+    });
+    fireEvent.load(portrait);
+
+    await waitFor(() => expect(portrait).toHaveClass("object-contain"));
+    expect(landscape).toHaveClass("object-cover");
+    expect(landscape.parentElement).toHaveStyle({ aspectRatio: "4 / 3" });
+    expect(portrait.parentElement).toHaveStyle({ aspectRatio: "4 / 3" });
   });
 
   it("保存済みの距離とプロフィールから試算を表示する", () => {
