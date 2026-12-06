@@ -92,6 +92,7 @@ describe("routeImage", () => {
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(mocks.signRouteImageUpload).not.toHaveBeenCalled();
     expect(mocks.routeImageExists).not.toHaveBeenCalled();
+    expect(mocks.removeRouteImageFile).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -104,9 +105,10 @@ describe("routeImage", () => {
       code: "BAD_REQUEST",
     });
     expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.removeRouteImageFile).not.toHaveBeenCalled();
   });
 
-  it("10枚ある場合は署名発行と新しい確定の両方を拒否する", async () => {
+  it("10枚ある場合は署名発行と確定を拒否し、確定時だけStorageから削除する", async () => {
     mocks.findOwnedRouteImages.mockResolvedValue(
       Array.from({ length: 10 }, (_, id) => ({
         id,
@@ -117,11 +119,60 @@ describe("routeImage", () => {
     await expect(caller().createUploadUrl({ routeId })).rejects.toMatchObject({
       code: "TOO_MANY_REQUESTS",
     });
+    expect(mocks.removeRouteImageFile).not.toHaveBeenCalled();
     await expect(caller().confirm({ routeId, path })).rejects.toMatchObject({
       code: "TOO_MANY_REQUESTS",
     });
     expect(mocks.signRouteImageUpload).not.toHaveBeenCalled();
     expect(mocks.insertRouteImage).not.toHaveBeenCalled();
+    expect(mocks.removeRouteImageFile).toHaveBeenCalledExactlyOnceWith(path);
+  });
+
+  it("画像の登録失敗後にStorageから削除し、確定のエラーを返す", async () => {
+    mocks.routeImageExists.mockResolvedValue(true);
+    mocks.insertRouteImage.mockRejectedValue(new Error("DB unavailable"));
+
+    await expect(caller().confirm({ routeId, path })).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "DB unavailable",
+    });
+    expect(mocks.insertRouteImage).toHaveBeenCalledBefore(
+      mocks.removeRouteImageFile,
+    );
+    expect(mocks.removeRouteImageFile).toHaveBeenCalledExactlyOnceWith(path);
+  });
+
+  it("再確認で同じパスが登録済みならStorageから削除しない", async () => {
+    mocks.findOwnedRouteImages
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: 7, storagePath: path, sortOrder: 0 }]);
+    mocks.routeImageExists.mockResolvedValue(true);
+    mocks.insertRouteImage.mockRejectedValue(new Error("DB unavailable"));
+
+    await expect(caller().confirm({ routeId, path })).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+    });
+    expect(mocks.lock).toHaveBeenCalledTimes(2);
+    expect(mocks.removeRouteImageFile).not.toHaveBeenCalled();
+  });
+
+  it("Storage削除が失敗してもログを出し、確定のエラーを維持する", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.routeImageExists.mockResolvedValue(false);
+    mocks.removeRouteImageFile.mockRejectedValue(
+      new Error("Storage unavailable"),
+    );
+
+    try {
+      await expect(caller().confirm({ routeId, path })).rejects.toMatchObject({
+        code: "NOT_FOUND",
+      });
+      expect(log).toHaveBeenCalledExactlyOnceWith(
+        "unconfirmed route image cleanup failed",
+      );
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it("実在する10枚目の画像をルートの行ロック下で登録する", async () => {
@@ -152,6 +203,7 @@ describe("routeImage", () => {
       code: "NOT_FOUND",
     });
     expect(mocks.insertRouteImage).not.toHaveBeenCalled();
+    expect(mocks.removeRouteImageFile).toHaveBeenCalledExactlyOnceWith(path);
   });
 
   it("同じパスを再確定しても画像を追加しない", async () => {
@@ -162,6 +214,7 @@ describe("routeImage", () => {
       id: 7,
     });
     expect(mocks.insertRouteImage).not.toHaveBeenCalled();
+    expect(mocks.removeRouteImageFile).not.toHaveBeenCalled();
   });
 
   it("他人の画像を削除できない", async () => {

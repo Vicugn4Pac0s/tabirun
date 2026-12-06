@@ -49,7 +49,10 @@ export async function createRouteImageUpload(
   );
 }
 
-/** 実在する画像を登録する。同じパスの再確定は既存の画像IDを返す。 */
+/**
+ * 実在する画像を登録する。同じパスの再確定は既存の画像IDを返す。
+ * 確定に失敗した場合は、所有ルートの未登録ファイルの削除を試みる。
+ */
 export async function confirmRouteImage(
   database: typeof db,
   userId: string,
@@ -64,24 +67,49 @@ export async function confirmRouteImage(
   ) {
     throw new TRPCError({ code: "BAD_REQUEST" });
   }
-  return database.transaction(async (tx) => {
-    const route = await findOwnedRouteForUpdate(tx, userId, routeId);
-    if (!route) throw new TRPCError({ code: "NOT_FOUND" });
-    const images = await findOwnedRouteImages(tx, userId, routeId);
-    const existing = images.find((image) => image.storagePath === path);
-    if (existing) return { id: existing.id };
-    requireImageCapacity(images.length);
-    if (!(await routeImageExists(path))) {
-      throw new TRPCError({ code: "NOT_FOUND" });
-    }
-    const image = await insertRouteImage(tx, {
-      routeId,
-      storagePath: path,
-      sortOrder: (images.at(-1)?.sortOrder ?? -1) + 1,
+  try {
+    return await database.transaction(async (tx) => {
+      const route = await findOwnedRouteForUpdate(tx, userId, routeId);
+      if (!route) throw new TRPCError({ code: "NOT_FOUND" });
+      const images = await findOwnedRouteImages(tx, userId, routeId);
+      const existing = images.find((image) => image.storagePath === path);
+      if (existing) return { id: existing.id };
+      requireImageCapacity(images.length);
+      if (!(await routeImageExists(path))) {
+        throw new TRPCError({ code: "NOT_FOUND" });
+      }
+      const image = await insertRouteImage(tx, {
+        routeId,
+        storagePath: path,
+        sortOrder: (images.at(-1)?.sortOrder ?? -1) + 1,
+      });
+      if (!image) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      return image;
     });
-    if (!image) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-    return image;
-  });
+  } catch (error) {
+    await removeUnconfirmedRouteImage(database, userId, routeId, path);
+    throw error;
+  }
+}
+
+async function removeUnconfirmedRouteImage(
+  database: typeof db,
+  userId: string,
+  routeId: number,
+  path: string,
+) {
+  try {
+    // 確定処理の終了後に再ロックし、再送で確定した画像を削除しない。
+    await database.transaction(async (tx) => {
+      const route = await findOwnedRouteForUpdate(tx, userId, routeId);
+      if (!route) return;
+      const images = await findOwnedRouteImages(tx, userId, routeId);
+      if (images.some((image) => image.storagePath === path)) return;
+      await removeRouteImageFile(path);
+    });
+  } catch {
+    console.error("unconfirmed route image cleanup failed");
+  }
 }
 
 /** 所有する画像のDB行を削除したあとにStorageの削除を試行する。 */
