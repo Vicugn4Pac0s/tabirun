@@ -1,9 +1,10 @@
 "use client";
 
-import { LoaderCircle, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useId, useRef } from "react";
 import type { RouterOutputs } from "~/trpc/react";
 import { Button } from "~/frontend/components/ui/button";
+import { IconButton } from "~/frontend/components/ui/IconButton";
 import { useRouteImagesQuery } from "../api/useRouteImagesQuery";
 import { useRouteImageActions } from "../hooks/useRouteImageActions";
 import { ImageFrame } from "./ImageFrame";
@@ -69,25 +70,16 @@ export function RouteImageEditor({
           {images.map((image, index) => (
             <div key={image.id} className="relative">
               <ImageFrame url={image.url} alt={`ルート画像 ${index + 1}`} />
-              <Button
-                type="button"
+              <IconButton
+                icon={Trash2}
                 variant="destructiveOverlay"
-                size="iconSm"
+                size="sm"
                 className="absolute right-2 top-2"
                 aria-label={`ルート画像 ${index + 1} を削除`}
-                aria-busy={deletingId === image.id}
+                loading={deletingId === image.id}
                 disabled={isBusy}
                 onClick={() => void removeImage(image.id)}
-              >
-                {deletingId === image.id ? (
-                  <LoaderCircle
-                    aria-hidden="true"
-                    className="animate-spin motion-reduce:animate-none"
-                  />
-                ) : (
-                  <Trash2 aria-hidden="true" />
-                )}
-              </Button>
+              />
             </div>
           ))}
         </ImageCarousel>

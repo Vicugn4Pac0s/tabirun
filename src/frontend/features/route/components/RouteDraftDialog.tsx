@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, type ComponentProps } from "react";
-import { LoaderCircle, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Button } from "~/frontend/components/ui/button";
+import { IconButton } from "~/frontend/components/ui/IconButton";
 import {
   Dialog,
   DialogContent,
@@ -93,23 +94,13 @@ export function RouteDraftDialog({
                           </GuardedLink>
                         </Button>
                       )}
-                      <Button
-                        type="button"
-                        variant="ghost"
+                      <IconButton
+                        icon={Trash2}
+                        loading={deletingId === draft.id}
                         disabled={isBusy}
                         aria-label={`${draft.title}を削除`}
                         onClick={() => void remove(draft.id)}
-                        className="w-12 shrink-0"
-                      >
-                        {deletingId === draft.id ? (
-                          <LoaderCircle
-                            aria-hidden="true"
-                            className="animate-spin"
-                          />
-                        ) : (
-                          <Trash2 aria-hidden="true" />
-                        )}
-                      </Button>
+                      />
                     </li>
                   );
                 })}

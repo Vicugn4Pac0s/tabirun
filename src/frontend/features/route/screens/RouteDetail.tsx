@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BackLink } from "~/frontend/components/app-ui/BackLink";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "~/frontend/components/ui/button";
+import { IconButton } from "~/frontend/components/ui/IconButton";
 import type { RouterOutputs } from "~/trpc/react";
 import { RunMetricsPanel } from "~/frontend/features/run-metrics/components/RunMetricsPanel";
 import { useRunEstimateInputs } from "~/frontend/features/run-metrics/hooks/useRunEstimateInputs";
@@ -58,18 +59,15 @@ export function RouteDetail({ route }: RouteDetailProps) {
               詳細を編集
             </Link>
           </Button>
-          <Button
-            type="button"
-            variant="destructiveGhost"
+          <IconButton
+            icon={Trash2}
             aria-label={isDeleting ? "削除中..." : "削除する"}
-            className="ml-auto w-11 shrink-0"
-            disabled={isDeleting}
+            className="ml-auto"
+            loading={isDeleting}
             onClick={() => {
               void remove();
             }}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </Button>
+          />
         </div>
       </header>
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
