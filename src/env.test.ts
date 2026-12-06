@@ -57,3 +57,48 @@ describe("DATABASE_URLの環境変数検証", () => {
     },
   );
 });
+
+describe("Supabase Storageの環境変数検証", () => {
+  const url = "https://supabase.example.test";
+  const serviceRoleKey = "test-service-role-key";
+
+  it.each(["development", "test"])(
+    "%s では未設定でも読み込める",
+    async (mode) => {
+      vi.stubEnv("NODE_ENV", mode);
+      vi.stubEnv("SUPABASE_URL", undefined);
+      vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", undefined);
+
+      const { env } = await import("./env.js");
+      expect(env.SUPABASE_URL).toBeUndefined();
+      expect(env.SUPABASE_SERVICE_ROLE_KEY).toBeUndefined();
+    },
+  );
+
+  describe("production", () => {
+    beforeEach(() => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("AUTH_SECRET", "test-auth-secret");
+      vi.stubEnv("SUPABASE_URL", url);
+      vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", serviceRoleKey);
+    });
+
+    it("両方が有効なら読み込める", async () => {
+      const { env } = await import("./env.js");
+      expect(env.SUPABASE_URL).toBe(url);
+      expect(env.SUPABASE_SERVICE_ROLE_KEY).toBe(serviceRoleKey);
+    });
+
+    it.each([
+      ["SUPABASE_URL", undefined],
+      ["SUPABASE_URL", "ftp://supabase.example.test"],
+      ["SUPABASE_SERVICE_ROLE_KEY", undefined],
+      ["SUPABASE_SERVICE_ROLE_KEY", ""],
+    ])("%s が %j なら読み込み時にエラーになる", async (name, value) => {
+      vi.stubEnv(name, value);
+      await expect(import("./env.js")).rejects.toThrow(
+        "Invalid environment variables",
+      );
+    });
+  });
+});

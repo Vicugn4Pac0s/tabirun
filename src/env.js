@@ -1,22 +1,27 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
+const isProduction = process.env.NODE_ENV === "production";
+const supabaseUrlSchema = z.url({ protocol: /^https?$/ });
+const supabaseServiceRoleKeySchema = z.string().min(1);
+
 export const env = createEnv({
   /**
    * Specify your server-side environment variables schema here. This way you can ensure the app
    * isn't built with invalid env vars.
    */
   server: {
-    AUTH_SECRET:
-      process.env.NODE_ENV === "production"
-        ? z.string()
-        : z.string().optional(),
+    AUTH_SECRET: isProduction ? z.string() : z.string().optional(),
     GOOGLE_CLIENT_ID: z.string(),
     GOOGLE_CLIENT_SECRET: z.string(),
     NEXT_PRIVATE_GOOGLE_MAP_API_KEY: z.string().min(1),
     DATABASE_URL: z.url(),
-    SUPABASE_URL: z.url({ protocol: /^https?$/ }).optional(),
-    SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+    SUPABASE_URL: isProduction
+      ? supabaseUrlSchema
+      : supabaseUrlSchema.optional(),
+    SUPABASE_SERVICE_ROLE_KEY: isProduction
+      ? supabaseServiceRoleKeySchema
+      : supabaseServiceRoleKeySchema.optional(),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
