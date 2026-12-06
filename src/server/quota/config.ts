@@ -9,3 +9,12 @@ export const QUOTA_CONFIG = {
 } as const satisfies Record<string, { dailyLimit: number }>;
 
 export type QuotaFeature = keyof typeof QUOTA_CONFIG;
+
+const DEFAULT_PLAN_LIMITS = {
+  maxImagesPerRoute: 10,
+} as const;
+
+/** プランごとの利用上限を返す。画像枚数の上限は暫定で全プラン共通。 */
+export function getPlanLimits(_plan?: string) {
+  return DEFAULT_PLAN_LIMITS;
+}
