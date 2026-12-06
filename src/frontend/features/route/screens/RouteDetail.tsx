@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { BackLink } from "~/frontend/components/app-ui/BackLink";
 import { Pencil, Trash2 } from "lucide-react";
@@ -18,7 +19,7 @@ import { getRoutePreviewMarkers } from "../lib/getRoutePreviewMarkers";
 type RouteDetailProps = {
   route: Pick<
     RouterOutputs["route"]["getById"],
-    "id" | "title" | "direction" | "points" | "directionErrorCode"
+    "id" | "title" | "direction" | "points" | "directionErrorCode" | "images"
   >;
 };
 
@@ -132,6 +133,33 @@ export function RouteDetail({ route }: RouteDetailProps) {
           </div>
         </div>
       </div>
+      {route.images.length > 0 && (
+        <ul
+          aria-label="ルート画像"
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+        >
+          {route.images.map((image, index) => (
+            <li
+              key={image.id}
+              className="relative aspect-square overflow-hidden rounded-md bg-muted"
+            >
+              {image.url ? (
+                <Image
+                  src={image.url}
+                  alt={`ルート画像 ${index + 1}`}
+                  fill
+                  unoptimized
+                  className="object-contain"
+                />
+              ) : (
+                <span className="flex h-full items-center justify-center p-2 text-center text-sm text-muted-foreground">
+                  画像を表示できません
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

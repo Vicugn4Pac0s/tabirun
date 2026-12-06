@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RouteDetail } from "./RouteDetail";
 import type { ComponentProps } from "react";
@@ -31,6 +31,7 @@ const route = {
   title: "朝のルート",
   direction: null,
   directionErrorCode: null,
+  images: [],
   points: [
     { lat: 35, lng: 135 },
     { lat: 36, lng: 136 },
@@ -77,6 +78,35 @@ describe("RouteDetail", () => {
     );
     expect(renderMapView.mock.lastCall?.[0]).not.toHaveProperty("onPointClick");
   });
+  it("画像がないルートには画像欄を表示しない", () => {
+    render(<RouteDetail route={route} />);
+    expect(
+      screen.queryByRole("list", { name: "ルート画像" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("署名URLで画像を表示し、URLのない画像には案内を表示する", () => {
+    const url = "https://storage.example.test/route.webp?token=signed";
+    render(
+      <RouteDetail
+        route={{
+          ...route,
+          images: [
+            { id: 1, sortOrder: 0, url },
+            { id: 2, sortOrder: 1, url: null },
+          ],
+        }}
+      />,
+    );
+    const gallery = within(screen.getByRole("list", { name: "ルート画像" }));
+    expect(gallery.getByRole("img", { name: "ルート画像 1" })).toHaveAttribute(
+      "src",
+      url,
+    );
+    expect(gallery.getByText("画像を表示できません")).toBeVisible();
+    expect(gallery.getAllByRole("listitem")).toHaveLength(2);
+  });
+
   it("保存済みの距離とプロフィールから試算を表示する", () => {
     render(
       <RouteDetail
