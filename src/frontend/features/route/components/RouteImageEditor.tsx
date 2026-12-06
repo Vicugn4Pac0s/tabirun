@@ -4,7 +4,8 @@ import Image from "next/image";
 import { useId, useRef } from "react";
 import type { RouterOutputs } from "~/trpc/react";
 import { Button } from "~/frontend/components/ui/button";
-import { useRouteImageEditor } from "../hooks/useRouteImageEditor";
+import { useRouteImagesQuery } from "../api/useRouteImagesQuery";
+import { useRouteImageActions } from "../hooks/useRouteImageActions";
 
 type RouteImageEditorProps = {
   routeId: number;
@@ -22,17 +23,12 @@ export function RouteImageEditor({
 }: RouteImageEditorProps) {
   const headingId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
-  const {
-    images,
-    maxImagesPerRoute,
-    remaining,
-    error,
-    refetch,
-    isUploading,
-    deletingId,
-    addImages,
-    removeImage,
-  } = useRouteImageEditor({ routeId, initialImages, initialImageLimit });
+  const { data, error, refetch } = useRouteImagesQuery(routeId);
+  const images = data?.images ?? initialImages;
+  const maxImagesPerRoute = data?.maxImagesPerRoute ?? initialImageLimit;
+  const remaining = Math.max(0, maxImagesPerRoute - images.length);
+  const { isUploading, deletingId, addImages, removeImage } =
+    useRouteImageActions(routeId);
   const isBusy = disabled || isUploading || deletingId !== null;
   const isAtLimit = remaining === 0;
   const canAddImages = !isBusy && !isAtLimit;
@@ -111,7 +107,7 @@ export function RouteImageEditor({
           onChange={(event) => {
             const files = Array.from(event.currentTarget.files ?? []);
             event.currentTarget.value = "";
-            void addImages(files);
+            void addImages(files, remaining);
           }}
         />
         <Button
