@@ -12,6 +12,9 @@ const buttonVariants = cva(
         default: "bg-primary text-primary-foreground hover:bg-primary/90",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        destructiveGhost:
+          "text-muted-foreground hover:bg-destructive/10 hover:text-destructive",
+        destructiveOverlay: "bg-black/60 text-white hover:bg-destructive",
         outline:
           "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
         ghost: "hover:bg-accent hover:text-accent-foreground",
@@ -19,6 +22,7 @@ const buttonVariants = cva(
       size: {
         default: "h-11 min-w-11 px-4 py-2",
         sm: "h-8 rounded-md px-3 text-xs",
+        iconSm: "size-8 rounded-full",
         lg: "h-12 rounded-lg px-4 py-2 text-base",
       },
     },

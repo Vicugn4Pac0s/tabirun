@@ -1,11 +1,13 @@
 "use client";
 
+import { LoaderCircle, Trash2 } from "lucide-react";
 import { useId, useRef } from "react";
 import type { RouterOutputs } from "~/trpc/react";
 import { Button } from "~/frontend/components/ui/button";
 import { useRouteImagesQuery } from "../api/useRouteImagesQuery";
 import { useRouteImageActions } from "../hooks/useRouteImageActions";
 import { ImageFrame } from "./ImageFrame";
+import { ImageCarousel } from "./ImageCarousel";
 
 type RouteImageEditorProps = {
   routeId: number;
@@ -63,23 +65,32 @@ export function RouteImageEditor({
           添付された画像はありません。
         </p>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ImageCarousel label="ルート画像">
           {images.map((image, index) => (
-            <li key={image.id} className="min-w-0 space-y-2">
+            <div key={image.id} className="relative">
               <ImageFrame url={image.url} alt={`ルート画像 ${index + 1}`} />
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
+                variant="destructiveOverlay"
+                size="iconSm"
+                className="absolute right-2 top-2"
                 aria-label={`ルート画像 ${index + 1} を削除`}
+                aria-busy={deletingId === image.id}
                 disabled={isBusy}
                 onClick={() => void removeImage(image.id)}
               >
-                {deletingId === image.id ? "削除中..." : "削除"}
+                {deletingId === image.id ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="animate-spin motion-reduce:animate-none"
+                  />
+                ) : (
+                  <Trash2 aria-hidden="true" />
+                )}
               </Button>
-            </li>
+            </div>
           ))}
-        </ul>
+        </ImageCarousel>
       )}
       <div className="space-y-2">
         <input

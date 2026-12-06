@@ -9,6 +9,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RouteImageEditor } from "./RouteImageEditor";
 
+vi.mock("embla-carousel-react", () => ({
+  default: () => [() => undefined, undefined],
+}));
+
 const mocks = vi.hoisted(() => ({
   uploadRouteImage: vi.fn(),
   deleteRouteImage: vi.fn(),

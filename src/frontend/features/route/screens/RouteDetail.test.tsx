@@ -13,6 +13,10 @@ import type { ComponentProps } from "react";
 import type { RouteMapCanvas } from "../components/RouteMapCanvas";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
 
+vi.mock("embla-carousel-react", () => ({
+  default: () => [() => undefined, undefined],
+}));
+
 const { remove, deletionStatus, renderMapView } = vi.hoisted(() => ({
   remove: vi.fn(),
   deletionStatus: { isDeleting: false },

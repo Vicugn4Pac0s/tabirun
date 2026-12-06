@@ -12,6 +12,7 @@ import { GoogleMapProvider } from "~/frontend/features/googlemap/providers/Googl
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
 import { ImageFrame } from "../components/ImageFrame";
+import { ImageCarousel } from "../components/ImageCarousel";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
 import { getRoutePreviewMarkers } from "../lib/getRoutePreviewMarkers";
@@ -59,9 +60,9 @@ export function RouteDetail({ route }: RouteDetailProps) {
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            variant="destructiveGhost"
             aria-label={isDeleting ? "削除中..." : "削除する"}
-            className="ml-auto shrink-0"
+            className="ml-auto w-11 shrink-0"
             disabled={isDeleting}
             onClick={() => {
               void remove();
@@ -72,53 +73,64 @@ export function RouteDetail({ route }: RouteDetailProps) {
         </div>
       </header>
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
-        <div
-          role="region"
-          aria-label="ルートの地図"
-          className="relative h-72 min-w-0 overflow-hidden rounded-lg sm:h-96 lg:h-[36rem]"
-        >
-          <GoogleMapProvider>
-            <RouteMapCanvas
-              initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
-              path={
-                direction?.directionSource === "routes_api"
-                  ? direction.path
-                  : null
-              }
-              markers={getRoutePreviewMarkers(
-                route.points[0],
-                route.points[route.points.length - 1],
-              )}
-              fitToRoute
-            />
-          </GoogleMapProvider>
-          <nav
-            aria-label="地図の操作"
-            className="absolute inset-x-3 top-3 z-10 flex flex-wrap gap-2 sm:inset-x-4 sm:top-4"
+        <div className="grid min-w-0 gap-4">
+          <div
+            role="region"
+            aria-label="ルートの地図"
+            className="relative h-72 min-w-0 overflow-hidden rounded-lg sm:h-96 lg:h-[36rem]"
           >
-            <Button asChild>
-              <Link
-                href={`/routes/${route.id}/preview`}
-                aria-disabled={isDeleting}
-                onClick={(event) => {
-                  if (isDeleting) event.preventDefault();
-                }}
-              >
-                Street Viewで道を見る
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link
-                href={`/routes/${route.id}/edit`}
-                aria-disabled={isDeleting}
-                onClick={(event) => {
-                  if (isDeleting) event.preventDefault();
-                }}
-              >
-                ルートを編集
-              </Link>
-            </Button>
-          </nav>
+            <GoogleMapProvider>
+              <RouteMapCanvas
+                initialCenter={route.points[0] ?? GOOGLE_MAP_DEFAULT_CENTER}
+                path={
+                  direction?.directionSource === "routes_api"
+                    ? direction.path
+                    : null
+                }
+                markers={getRoutePreviewMarkers(
+                  route.points[0],
+                  route.points[route.points.length - 1],
+                )}
+                fitToRoute
+              />
+            </GoogleMapProvider>
+            <nav
+              aria-label="地図の操作"
+              className="absolute inset-x-3 top-3 z-10 flex flex-wrap gap-2 sm:inset-x-4 sm:top-4"
+            >
+              <Button asChild>
+                <Link
+                  href={`/routes/${route.id}/preview`}
+                  aria-disabled={isDeleting}
+                  onClick={(event) => {
+                    if (isDeleting) event.preventDefault();
+                  }}
+                >
+                  Street Viewで道を見る
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link
+                  href={`/routes/${route.id}/edit`}
+                  aria-disabled={isDeleting}
+                  onClick={(event) => {
+                    if (isDeleting) event.preventDefault();
+                  }}
+                >
+                  ルートを編集
+                </Link>
+              </Button>
+            </nav>
+          </div>
+          <ImageCarousel label="ルート画像">
+            {route.images.map((image, index) => (
+              <ImageFrame
+                key={image.id}
+                url={image.url}
+                alt={`ルート画像 ${index + 1}`}
+              />
+            ))}
+          </ImageCarousel>
         </div>
         <div className="min-w-0 space-y-8 lg:py-1">
           {warningMessage && <WarningBanner>{warningMessage}</WarningBanner>}
@@ -133,18 +145,6 @@ export function RouteDetail({ route }: RouteDetailProps) {
           </div>
         </div>
       </div>
-      {route.images.length > 0 && (
-        <ul
-          aria-label="ルート画像"
-          className="grid grid-cols-2 gap-3 sm:grid-cols-3"
-        >
-          {route.images.map((image, index) => (
-            <li key={image.id}>
-              <ImageFrame url={image.url} alt={`ルート画像 ${index + 1}`} />
-            </li>
-          ))}
-        </ul>
-      )}
     </section>
   );
 }
