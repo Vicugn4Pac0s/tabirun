@@ -67,18 +67,34 @@ describe("routeImage", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it("所有ルートのプレフィックスに新しいWebPパスを発行する", async () => {
-    mocks.signRouteImageUpload.mockImplementation((path: string) => ({
-      path,
-      token: "upload-token",
-      storageUrl: "https://storage.example.test/storage/v1",
-    }));
+  it.each([
+    { input: { routeId }, extension: "webp" },
+    {
+      input: { routeId, contentType: "image/webp" as const },
+      extension: "webp",
+    },
+    {
+      input: { routeId, contentType: "image/jpeg" as const },
+      extension: "jpg",
+    },
+  ])(
+    "所有ルートに.$extensionのアップロードパスを発行する ($input.contentType)",
+    async ({ input, extension }) => {
+      mocks.signRouteImageUpload.mockImplementation((path: string) => ({
+        path,
+        token: "upload-token",
+        storageUrl: "https://storage.example.test/storage/v1",
+      }));
 
-    const upload = await caller().createUploadUrl({ routeId });
-    expect(upload.path).toMatch(/^routes\/owner\/1\/[0-9a-f-]{36}\.webp$/);
-    expect(upload.token).toBe("upload-token");
-    expect(mocks.lock).toHaveBeenCalledWith("update");
-  });
+      const upload = await caller().createUploadUrl(input);
+      expect(upload.path).toMatch(
+        /^routes\/owner\/1\/[0-9a-f-]{36}\.(webp|jpg)$/,
+      );
+      expect(upload.path.endsWith(`.${extension}`)).toBe(true);
+      expect(upload.token).toBe("upload-token");
+      expect(mocks.lock).toHaveBeenCalledWith("update");
+    },
+  );
 
   it("他人のルートではアップロードも確定も拒否する", async () => {
     mocks.lock.mockResolvedValue([]);
@@ -95,11 +111,23 @@ describe("routeImage", () => {
     expect(mocks.removeRouteImageFile).not.toHaveBeenCalled();
   });
 
+  it("対応外のMIME型のアップロード署名を発行しない", async () => {
+    const input = { routeId, contentType: "image/png" };
+    // @ts-expect-error 外部から不正なMIME型が渡された場合を確認する。
+    await expect(caller().createUploadUrl(input)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.signRouteImageUpload).not.toHaveBeenCalled();
+  });
+
   it.each([
     `routes/other/1/${filename}`,
     `routes/owner/10/${filename}`,
     `routes/owner/1/../1/${filename}`,
     "routes/owner/1/not-a-uuid.webp",
+    `routes/owner/1/${filename.replace(".webp", ".png")}`,
+    `routes/owner/1/${filename.replace(".webp", ".jpg")}/extra`,
   ])("ルート画像として無効なパスを拒否する (%s)", async (path) => {
     await expect(caller().confirm({ routeId, path })).rejects.toMatchObject({
       code: "BAD_REQUEST",
@@ -175,27 +203,30 @@ describe("routeImage", () => {
     }
   });
 
-  it("実在する10枚目の画像をルートの行ロック下で登録する", async () => {
-    mocks.findOwnedRouteImages.mockResolvedValue(
-      Array.from({ length: 9 }, (_, id) => ({
-        id,
-        sortOrder: id,
-        storagePath: `existing-${id}`,
-      })),
-    );
-    mocks.routeImageExists.mockResolvedValue(true);
-    mocks.insertRouteImage.mockResolvedValue({ id: 10 });
-    await expect(caller().confirm({ routeId, path })).resolves.toEqual({
-      id: 10,
-    });
-    expect(mocks.lock).toHaveBeenCalledWith("update");
-    expect(mocks.routeImageExists).toHaveBeenCalledWith(path);
-    expect(mocks.insertRouteImage).toHaveBeenCalledWith(db, {
-      routeId,
-      storagePath: path,
-      sortOrder: 9,
-    });
-  });
+  it.each([path, path.replace(".webp", ".jpg")])(
+    "実在する10枚目の画像をルートの行ロック下で登録する (%s)",
+    async (path) => {
+      mocks.findOwnedRouteImages.mockResolvedValue(
+        Array.from({ length: 9 }, (_, id) => ({
+          id,
+          sortOrder: id,
+          storagePath: `existing-${id}`,
+        })),
+      );
+      mocks.routeImageExists.mockResolvedValue(true);
+      mocks.insertRouteImage.mockResolvedValue({ id: 10 });
+      await expect(caller().confirm({ routeId, path })).resolves.toEqual({
+        id: 10,
+      });
+      expect(mocks.lock).toHaveBeenCalledWith("update");
+      expect(mocks.routeImageExists).toHaveBeenCalledWith(path);
+      expect(mocks.insertRouteImage).toHaveBeenCalledWith(db, {
+        routeId,
+        storagePath: path,
+        sortOrder: 9,
+      });
+    },
+  );
 
   it("未アップロードのパスは登録しない", async () => {
     mocks.routeImageExists.mockResolvedValue(false);

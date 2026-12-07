@@ -15,7 +15,12 @@ export const routeImageRouter = createTRPCRouter({
   createUploadUrl: protectedProcedure
     .input(routeImageUploadSchema)
     .mutation(({ ctx, input }) =>
-      createRouteImageUpload(ctx.db, ctx.session.user.id, input.routeId),
+      createRouteImageUpload(
+        ctx.db,
+        ctx.session.user.id,
+        input.routeId,
+        input.contentType,
+      ),
     ),
   confirm: protectedProcedure
     .input(routeImageConfirmSchema)

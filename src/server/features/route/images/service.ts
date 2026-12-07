@@ -5,6 +5,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import type { db } from "~/server/db";
 import { getPlanLimits } from "~/server/quota/config";
+import type { RouteImageContentType } from "~/shared/schemas/routeImage";
 import { canViewRoute } from "../domain";
 import {
   deleteOwnedRouteImage,
@@ -37,6 +38,7 @@ export async function createRouteImageUpload(
   database: typeof db,
   userId: string,
   routeId: number,
+  contentType: RouteImageContentType,
 ) {
   await database.transaction(async (tx) => {
     const route = await findOwnedRouteForUpdate(tx, userId, routeId);
@@ -44,8 +46,9 @@ export async function createRouteImageUpload(
     const images = await findOwnedRouteImages(tx, userId, routeId);
     requireImageCapacity(images.length);
   });
+  const extension = contentType === "image/jpeg" ? "jpg" : "webp";
   return signRouteImageUpload(
-    `${routeImageFolder(userId, routeId)}/${randomUUID()}.webp`,
+    `${routeImageFolder(userId, routeId)}/${randomUUID()}.${extension}`,
   );
 }
 
@@ -60,10 +63,10 @@ export async function confirmRouteImage(
   path: string,
 ) {
   const prefix = `${routeImageFolder(userId, routeId)}/`;
+  const filename = /^([^.]+)\.(?:webp|jpg)$/.exec(path.slice(prefix.length));
   if (
     !path.startsWith(prefix) ||
-    !path.endsWith(".webp") ||
-    !imageFilenameSchema.safeParse(path.slice(prefix.length, -5)).success
+    !imageFilenameSchema.safeParse(filename?.[1]).success
   ) {
     throw new TRPCError({ code: "BAD_REQUEST" });
   }
