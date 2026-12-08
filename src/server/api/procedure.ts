@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { timingMiddleware } from "./middleware";
 import { createTRPCProcedure } from "./trpc";
+import { getUserAdminStatus } from "~/server/features/user/service";
 import { type QuotaFeature } from "~/server/quota/config";
 import { checkQuota } from "~/server/quota/service";
 
@@ -23,6 +24,21 @@ export const protectedProcedure = createTRPCProcedure
       },
     });
   });
+
+/**
+ * DB上で管理者権限が有効なユーザーだけに操作を許可する。
+ * セッションに対応するユーザーがいなければUNAUTHORIZED、権限がなければFORBIDDENを返す。
+ */
+export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+  const isAdmin = await getUserAdminStatus(ctx.db, ctx.session.user.id);
+  if (isAdmin === undefined) {
+    throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+  if (isAdmin !== true) {
+    throw new TRPCError({ code: "FORBIDDEN" });
+  }
+  return next();
+});
 
 /**
  * 認証と指定機能のUTC当日の残数確認を行うprocedureを返す。
