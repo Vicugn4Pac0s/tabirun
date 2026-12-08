@@ -23,7 +23,9 @@ function createCaller(userId: string | null = "requester") {
   return router.createCaller({
     db,
     headers: new Headers(),
-    session: userId ? { user: { id: userId }, expires: "2099-01-01" } : null,
+    session: userId
+      ? { user: { id: userId, isAdmin: false }, expires: "2099-01-01" }
+      : null,
   });
 }
 

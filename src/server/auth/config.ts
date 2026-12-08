@@ -17,11 +17,12 @@ declare module "next-auth" {
   interface Session extends DefaultSession {
     user: {
       id: string;
+      isAdmin: boolean;
     } & DefaultSession["user"];
   }
 }
 
-/** Google認証とDBアダプターを設定し、セッションにDBのユーザーIDを付与する。 */
+/** Google認証とDBアダプターを設定し、セッションにユーザーIDと管理者フラグを付与する。 */
 export const authConfig = {
   providers: [
     GoogleProvider({
@@ -41,6 +42,7 @@ export const authConfig = {
       user: {
         ...session.user,
         id: user.id,
+        isAdmin: "isAdmin" in user && user.isAdmin === true,
       },
     }),
   },
