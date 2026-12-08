@@ -4,10 +4,12 @@ import {
   confirmRouteImage,
   createRouteImageUpload,
   deleteRouteImage,
+  reorderRouteImages,
 } from "~/server/features/route/images/service";
 import {
   routeImageConfirmSchema,
   routeImageDeleteSchema,
+  routeImageReorderSchema,
   routeImageUploadSchema,
 } from "~/shared/schemas/routeImage";
 
@@ -31,5 +33,15 @@ export const routeImageRouter = createTRPCRouter({
     .input(routeImageDeleteSchema)
     .mutation(({ ctx, input }) =>
       deleteRouteImage(ctx.db, ctx.session.user.id, input.imageId),
+    ),
+  reorder: protectedProcedure
+    .input(routeImageReorderSchema)
+    .mutation(({ ctx, input }) =>
+      reorderRouteImages(
+        ctx.db,
+        ctx.session.user.id,
+        input.routeId,
+        input.imageIds,
+      ),
     ),
 });

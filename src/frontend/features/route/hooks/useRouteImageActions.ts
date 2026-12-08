@@ -3,15 +3,20 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import type { AppRouter } from "~/server/api/root";
 import { useDeleteRouteImage } from "../api/useDeleteRouteImage";
+import { useReorderRouteImages } from "../api/useReorderRouteImages";
 import { useUploadRouteImage } from "../api/useUploadRouteImage";
 import { convertRouteImage } from "../lib/convertRouteImage";
 
-type ImageOperation = { type: "upload" } | { type: "delete"; imageId: number };
+type ImageOperation =
+  | { type: "upload" }
+  | { type: "delete"; imageId: number }
+  | { type: "reorder" };
 
-/** 複数画像の確定と削除を直列化し、部分的な成功も一覧に反映する。 */
+/** 画像の追加・削除・並び替えを直列化し、追加の部分的な成功も一覧に反映する。 */
 export function useRouteImageActions(routeId: number) {
   const { uploadRouteImage } = useUploadRouteImage();
   const { deleteRouteImage } = useDeleteRouteImage(routeId);
+  const { reorderRouteImages } = useReorderRouteImages();
   const [operation, setOperation] = useState<ImageOperation | null>(null);
   const operationInProgress = useRef(false);
 
@@ -65,10 +70,40 @@ export function useRouteImageActions(routeId: number) {
     }
   }
 
+  async function moveImage(imageIds: number[], index: number, offset: -1 | 1) {
+    const nextIndex = index + offset;
+    const currentId = imageIds[index];
+    const adjacentId = imageIds[nextIndex];
+    if (
+      operationInProgress.current ||
+      currentId === undefined ||
+      adjacentId === undefined
+    ) {
+      return;
+    }
+
+    const reordered = [...imageIds];
+    reordered[index] = adjacentId;
+    reordered[nextIndex] = currentId;
+    operationInProgress.current = true;
+    setOperation({ type: "reorder" });
+    try {
+      await reorderRouteImages({ routeId, imageIds: reordered });
+      toast.success("画像の順番を変更しました。");
+    } catch {
+      toast.error("画像の順番を変更できませんでした。再度お試しください。");
+    } finally {
+      operationInProgress.current = false;
+      setOperation(null);
+    }
+  }
+
   return {
     isUploading: operation?.type === "upload",
     deletingId: operation?.type === "delete" ? operation.imageId : null,
+    isReordering: operation?.type === "reorder",
     addImages,
     removeImage,
+    moveImage,
   };
 }

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { db } from "~/server/db";
 import { routeImages, routes } from "~/server/db/schema";
 
@@ -63,6 +63,35 @@ export async function insertRouteImage(
     .values(image)
     .returning({ id: routeImages.id });
   return created;
+}
+
+/** 所有ルートの指定画像に配列順の表示順を付け、更新できた画像IDを返す。 */
+export function updateOwnedRouteImageOrder(
+  tx: Pick<typeof db, "select" | "update">,
+  userId: string,
+  routeId: number,
+  imageIds: number[],
+) {
+  const ownedRoutes = tx
+    .select({ id: routes.id })
+    .from(routes)
+    .where(and(eq(routes.id, routeId), eq(routes.createdById, userId)));
+  const positions = sql.join(
+    imageIds.map((id, index) => sql`when ${id} then ${index}::integer`),
+    sql` `,
+  );
+  return tx
+    .update(routeImages)
+    .set({
+      sortOrder: sql`case ${routeImages.id} ${positions} else ${routeImages.sortOrder} end`,
+    })
+    .where(
+      and(
+        inArray(routeImages.routeId, ownedRoutes),
+        inArray(routeImages.id, imageIds),
+      ),
+    )
+    .returning({ id: routeImages.id });
 }
 
 /** 所有ルートに紐づく画像だけを削除し、対象なしの場合はundefinedを返す。 */

@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,6 +17,7 @@ vi.mock("embla-carousel-react", () => ({
 const mocks = vi.hoisted(() => ({
   uploadRouteImage: vi.fn(),
   deleteRouteImage: vi.fn(),
+  reorderRouteImages: vi.fn(),
   useRouteImagesQuery: vi.fn(),
   convertRouteImage: vi.fn(),
   toastError: vi.fn(),
@@ -26,6 +28,11 @@ vi.mock("../api/useUploadRouteImage", () => ({
 }));
 vi.mock("../api/useDeleteRouteImage", () => ({
   useDeleteRouteImage: () => ({ deleteRouteImage: mocks.deleteRouteImage }),
+}));
+vi.mock("../api/useReorderRouteImages", () => ({
+  useReorderRouteImages: () => ({
+    reorderRouteImages: mocks.reorderRouteImages,
+  }),
 }));
 vi.mock("../api/useRouteImagesQuery", () => ({
   useRouteImagesQuery: mocks.useRouteImagesQuery,
@@ -40,6 +47,20 @@ vi.mock("sonner", () => ({
 const emptyEditor = { routeId: 1, initialImages: [], initialImageLimit: 10 };
 const webp = new Blob(["converted"], { type: "image/webp" });
 const photo = new File(["original"], "photo.png", { type: "image/png" });
+const firstImage = {
+  id: 42,
+  sortOrder: 0,
+  url: "https://example.test/first.webp",
+};
+const secondImage = {
+  id: 43,
+  sortOrder: 1,
+  url: "https://example.test/second.webp",
+};
+const editorWithImages = {
+  ...emptyEditor,
+  initialImages: [firstImage, secondImage],
+};
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -168,6 +189,81 @@ describe("RouteImageEditor", () => {
       "追加できる画像はあと1枚です。",
     );
     expect(mocks.convertRouteImage).not.toHaveBeenCalled();
+  });
+
+  it("1枚目をサムネイルと表示し、一つ左へ移動した写真に表示を付け替える", async () => {
+    const user = userEvent.setup();
+    mocks.reorderRouteImages.mockImplementation(async () => {
+      mocks.useRouteImagesQuery.mockReturnValue({
+        data: {
+          images: [
+            { ...secondImage, sortOrder: 0 },
+            { ...firstImage, sortOrder: 1 },
+          ],
+          maxImagesPerRoute: 10,
+        },
+        error: null,
+      });
+    });
+    render(<RouteImageEditor {...editorWithImages} disabled={false} />);
+
+    const firstPhoto = screen.getByRole("img", { name: "ルート画像 1" });
+    const secondPhoto = screen.getByRole("img", { name: "ルート画像 2" });
+    const [firstSlide, secondSlide] = screen.getAllByRole("listitem");
+    const thumbnailBadge = screen.getByText("サムネイル");
+    expect(firstSlide).toContainElement(thumbnailBadge);
+    expect(firstSlide).toContainElement(firstPhoto);
+    expect(secondSlide).toContainElement(secondPhoto);
+    const moveRight = screen.getByRole("button", {
+      name: "ルート画像 1 を一つ右へ移動",
+    });
+    const moveLeft = screen.getByRole("button", {
+      name: "ルート画像 2 を一つ左へ移動",
+    });
+    expect(thumbnailBadge.parentElement).not.toContainElement(moveRight);
+    expect(moveLeft).toHaveTextContent(/^左へ$/);
+    expect(moveRight).toHaveTextContent(/^右へ$/);
+    expect(
+      screen.getByRole("button", { name: "ルート画像 1 を一つ左へ移動" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "ルート画像 2 を一つ右へ移動" }),
+    ).toBeDisabled();
+
+    await user.click(moveLeft);
+
+    expect(mocks.reorderRouteImages).toHaveBeenCalledExactlyOnceWith({
+      routeId: 1,
+      imageIds: [43, 42],
+    });
+    await waitFor(() =>
+      expect(secondPhoto).toHaveAccessibleName("ルート画像 1"),
+    );
+    expect(
+      within(screen.getByRole("list")).getByText("サムネイル").parentElement,
+    ).toContainElement(secondPhoto);
+  });
+
+  it("順番の保存に失敗すると先頭画像はそのままで再操作できる", async () => {
+    const user = userEvent.setup();
+    mocks.reorderRouteImages.mockRejectedValueOnce(new Error("save failed"));
+    render(<RouteImageEditor {...editorWithImages} disabled={false} />);
+    const moveButton = screen.getByRole("button", {
+      name: "ルート画像 1 を一つ右へ移動",
+    });
+
+    await user.click(moveButton);
+
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        "画像の順番を変更できませんでした。再度お試しください。",
+      ),
+    );
+    expect(screen.getByRole("img", { name: "ルート画像 1" })).toHaveAttribute(
+      "src",
+      firstImage.url,
+    );
+    expect(moveButton).toBeEnabled();
   });
 
   it("一部だけ成功した場合に成功した枚数と失敗を伝える", async () => {

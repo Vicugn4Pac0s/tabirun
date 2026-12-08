@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   findOwnedRouteImages: vi.fn(),
   insertRouteImage: vi.fn(),
   deleteOwnedRouteImage: vi.fn(),
+  updateOwnedRouteImageOrder: vi.fn(),
   signRouteImageUpload: vi.fn(),
   routeImageExists: vi.fn(),
   removeRouteImageFile: vi.fn(),
@@ -26,6 +27,7 @@ vi.mock("~/server/features/route/images/repository", () => ({
   findOwnedRouteImages: mocks.findOwnedRouteImages,
   insertRouteImage: mocks.insertRouteImage,
   deleteOwnedRouteImage: mocks.deleteOwnedRouteImage,
+  updateOwnedRouteImageOrder: mocks.updateOwnedRouteImageOrder,
 }));
 vi.mock("~/server/features/route/images/client", () => ({
   signRouteImageUpload: mocks.signRouteImageUpload,
@@ -36,6 +38,10 @@ vi.mock("~/server/features/route/images/client", () => ({
 const routeId = 1;
 const filename = "d9428888-122b-4be1-8b03-5a48280bd231.webp";
 const path = `routes/owner/${routeId}/${filename}`;
+const imagesToReorder = [
+  { id: 7, storagePath: path, sortOrder: 0 },
+  { id: 8, storagePath: "second.webp", sortOrder: 4 },
+];
 
 function caller(userId: string | null = "owner") {
   return routeImageRouter.createCaller({
@@ -264,5 +270,57 @@ describe("routeImage", () => {
       mocks.removeRouteImageFile,
     );
     expect(mocks.removeRouteImageFile).toHaveBeenCalledWith(path);
+  });
+
+  it("所有ルートをロックして、先頭を含む画像順をまとめて保存する", async () => {
+    mocks.findOwnedRouteImages.mockResolvedValue(imagesToReorder);
+    mocks.updateOwnedRouteImageOrder.mockResolvedValue([{ id: 7 }, { id: 8 }]);
+
+    await expect(
+      caller().reorder({ routeId, imageIds: [8, 7] }),
+    ).resolves.toBeUndefined();
+    expect(mocks.lock).toHaveBeenCalledWith("update");
+    expect(mocks.lock).toHaveBeenCalledBefore(mocks.updateOwnedRouteImageOrder);
+    expect(mocks.updateOwnedRouteImageOrder).toHaveBeenCalledExactlyOnceWith(
+      db,
+      "owner",
+      routeId,
+      [8, 7],
+    );
+  });
+
+  it("他人のルートの画像順を保存できない", async () => {
+    mocks.lock.mockResolvedValue([]);
+
+    await expect(
+      caller("other").reorder({ routeId, imageIds: [8, 7] }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(mocks.findOwnedRouteImages).not.toHaveBeenCalled();
+    expect(mocks.updateOwnedRouteImageOrder).not.toHaveBeenCalled();
+  });
+
+  it("重複した画像IDを拒否する", async () => {
+    await expect(
+      caller().reorder({ routeId, imageIds: [8, 8] }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("要求の画像が現在の一覧と一致しなければ並び順を変更しない", async () => {
+    mocks.findOwnedRouteImages.mockResolvedValue(imagesToReorder);
+
+    await expect(
+      caller().reorder({ routeId, imageIds: [8, 9] }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
+    expect(mocks.updateOwnedRouteImageOrder).not.toHaveBeenCalled();
+  });
+
+  it("検証後に画像が削除されていた場合は更新の途中で競合を返す", async () => {
+    mocks.findOwnedRouteImages.mockResolvedValue(imagesToReorder);
+    mocks.updateOwnedRouteImageOrder.mockResolvedValue([{ id: 7 }]);
+
+    await expect(
+      caller().reorder({ routeId, imageIds: [8, 7] }),
+    ).rejects.toMatchObject({ code: "CONFLICT" });
   });
 });

@@ -19,3 +19,10 @@ export const routeImageConfirmSchema = routeImageRouteSchema.extend({
 export const routeImageDeleteSchema = z.object({
   imageId: z.number().int().positive(),
 });
+
+export const routeImageReorderSchema = routeImageRouteSchema.extend({
+  imageIds: z
+    .array(routeImageDeleteSchema.shape.imageId)
+    .min(2)
+    .refine((imageIds) => new Set(imageIds).size === imageIds.length),
+});

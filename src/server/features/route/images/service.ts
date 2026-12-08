@@ -11,6 +11,7 @@ import {
   deleteOwnedRouteImage,
   findOwnedRouteImages,
   insertRouteImage,
+  updateOwnedRouteImageOrder,
 } from "./repository";
 import {
   removeRouteImageFile,
@@ -124,6 +125,38 @@ export async function deleteRouteImage(
   const deleted = await deleteOwnedRouteImage(database, userId, imageId);
   if (!deleted) throw new TRPCError({ code: "NOT_FOUND" });
   await removeRouteImageFile(deleted.storagePath);
+}
+
+/** 所有ルートの画像順をまとめて保存する。画像の追加・削除で一覧が変わっていた場合は競合を返す。 */
+export async function reorderRouteImages(
+  database: typeof db,
+  userId: string,
+  routeId: number,
+  imageIds: number[],
+) {
+  await database.transaction(async (tx) => {
+    const route = await findOwnedRouteForUpdate(tx, userId, routeId);
+    if (!route) throw new TRPCError({ code: "NOT_FOUND" });
+    const images = await findOwnedRouteImages(tx, userId, routeId);
+    const imageIdSet = new Set(imageIds);
+    if (
+      imageIds.length !== images.length ||
+      images.some(({ id }) => !imageIdSet.has(id))
+    ) {
+      throw new TRPCError({ code: "CONFLICT" });
+    }
+
+    const updated = await updateOwnedRouteImageOrder(
+      tx,
+      userId,
+      routeId,
+      imageIds,
+    );
+    // 検証後に画像が削除されていた場合も、残りの画像だけを更新せずにロールバックする。
+    if (updated.length !== images.length) {
+      throw new TRPCError({ code: "CONFLICT" });
+    }
+  });
 }
 
 /** 閲覧が許可されたルートの画像だけに署名URLを付ける。URLを発行できない画像はurlがnullになる。 */

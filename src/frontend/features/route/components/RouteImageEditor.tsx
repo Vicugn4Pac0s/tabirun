@@ -28,11 +28,18 @@ export function RouteImageEditor({
   const headingId = useId();
   const { data, error, refetch } = useRouteImagesQuery(routeId);
   const images = data?.images ?? initialImages;
+  const imageIds = images.map(({ id }) => id);
   const maxImagesPerRoute = data?.maxImagesPerRoute ?? initialImageLimit;
   const remaining = Math.max(0, maxImagesPerRoute - images.length);
-  const { isUploading, deletingId, addImages, removeImage } =
-    useRouteImageActions(routeId);
-  const isBusy = disabled || isUploading || deletingId !== null;
+  const {
+    isUploading,
+    deletingId,
+    isReordering,
+    addImages,
+    removeImage,
+    moveImage,
+  } = useRouteImageActions(routeId);
+  const isBusy = disabled || isUploading || deletingId !== null || isReordering;
   const isAtLimit = remaining === 0;
 
   return (
@@ -68,7 +75,7 @@ export function RouteImageEditor({
           inputLabel="追加するルート画像"
           accept="image/jpeg,image/png,image/webp"
           multiple
-          disabled={disabled || deletingId !== null}
+          disabled={disabled || deletingId !== null || isReordering}
           loading={isUploading}
           onFilesSelected={(files) => {
             void addImages(files, remaining);
@@ -80,22 +87,53 @@ export function RouteImageEditor({
       )}
       <ImageCarousel label="ルート画像">
         {images.map((image, index) => (
-          <div key={image.id} className="relative">
-            <ImageFrame
-              url={image.url}
-              alt={`ルート画像 ${index + 1}`}
-              onImageLoadError={() => void refetch({ cancelRefetch: false })}
-            />
-            <IconButton
-              icon={Trash2}
-              variant="destructiveOverlay"
-              size="sm"
-              className="absolute right-2 top-2"
-              aria-label={`ルート画像 ${index + 1} を削除`}
-              loading={deletingId === image.id}
-              disabled={isBusy}
-              onClick={() => void removeImage(image.id)}
-            />
+          <div key={image.id}>
+            <div className="relative">
+              <ImageFrame
+                url={image.url}
+                alt={`ルート画像 ${index + 1}`}
+                onImageLoadError={() => void refetch({ cancelRefetch: false })}
+              />
+              {index === 0 && (
+                <span className="absolute left-2 top-2 max-w-[calc(100%_-_3rem)] text-xs font-semibold text-white [text-shadow:0_1px_2px_#000,0_0_4px_#000]">
+                  サムネイル
+                </span>
+              )}
+              <IconButton
+                icon={Trash2}
+                variant="destructiveOverlay"
+                size="sm"
+                className="absolute right-2 top-2"
+                aria-label={`ルート画像 ${index + 1} を削除`}
+                loading={deletingId === image.id}
+                disabled={isBusy}
+                onClick={() => void removeImage(image.id)}
+              />
+            </div>
+            {images.length > 1 && (
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={`ルート画像 ${index + 1} を一つ左へ移動`}
+                  disabled={isBusy || index === 0}
+                  onClick={() => void moveImage(imageIds, index, -1)}
+                >
+                  左へ
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={`ルート画像 ${index + 1} を一つ右へ移動`}
+                  disabled={isBusy || index === images.length - 1}
+                  onClick={() => void moveImage(imageIds, index, 1)}
+                >
+                  右へ
+                </Button>
+              </div>
+            )}
           </div>
         ))}
       </ImageCarousel>
