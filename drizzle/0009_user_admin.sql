@@ -1,0 +1,1 @@
+ALTER TABLE "tabirun_user" ADD COLUMN "is_admin" boolean DEFAULT false NOT NULL;
