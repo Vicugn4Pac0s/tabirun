@@ -52,6 +52,12 @@ export function RouteDetailEdit({ route }: RouteDetailEditProps) {
         </BackLink>
         <h1 className="text-2xl font-semibold">ルートの詳細を入力</h1>
         {warning && <WarningBanner>{warning}</WarningBanner>}
+        <RouteImageEditor
+          routeId={route.id}
+          initialImages={route.images}
+          initialImageLimit={route.maxImagesPerRoute}
+          disabled={isSaving}
+        />
         <form
           onSubmit={(event) => {
             void save(event);
@@ -79,12 +85,6 @@ export function RouteDetailEdit({ route }: RouteDetailEditProps) {
               </p>
             )}
           </div>
-          <RouteImageEditor
-            routeId={route.id}
-            initialImages={route.images}
-            initialImageLimit={route.maxImagesPerRoute}
-            disabled={isSaving}
-          />
           <div className="flex flex-wrap gap-3">
             <Button size="lg" type="submit" disabled={isSaving || !canSave}>
               {isSaving

@@ -37,7 +37,10 @@ export function RouteImageEditor({
   const canAddImages = !isBusy && !isAtLimit;
 
   return (
-    <section aria-labelledby={headingId} className="space-y-4">
+    <section
+      aria-labelledby={headingId}
+      className="space-y-4 border-y py-4 sm:py-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={headingId} className="text-lg font-semibold">
           ルート画像
