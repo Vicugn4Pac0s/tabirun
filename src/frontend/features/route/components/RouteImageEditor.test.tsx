@@ -52,7 +52,7 @@ describe("RouteImageEditor", () => {
   it("空の状態からキーボードで画像選択を開ける", async () => {
     const user = userEvent.setup();
     render(<RouteImageEditor {...emptyEditor} disabled={false} />);
-    expect(screen.getByText("添付された画像はありません。")).toBeVisible();
+    expect(screen.queryByRole("listitem")).toBeNull();
 
     const input = screen.getByLabelText("追加するルート画像");
     const openPicker = vi.fn();
@@ -61,6 +61,31 @@ describe("RouteImageEditor", () => {
     expect(screen.getByRole("button", { name: "画像を追加" })).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(openPicker).toHaveBeenCalledOnce();
+  });
+
+  it("ファイルをドラッグすると領域を強調し、複数画像を追加できる", async () => {
+    render(<RouteImageEditor {...emptyEditor} disabled={false} />);
+    const button = screen.getByRole("button", { name: "画像を追加" });
+    const dropArea = button.parentElement;
+    const secondPhoto = new File(["second"], "second.png", {
+      type: "image/png",
+    });
+    const dataTransfer = { types: ["Files"], files: [photo, secondPhoto] };
+
+    fireEvent.dragEnter(button, { dataTransfer });
+    expect(dropArea).toHaveAttribute("data-dragging", "true");
+    fireEvent.dragLeave(button, { dataTransfer });
+    expect(dropArea).toHaveAttribute("data-dragging", "false");
+
+    fireEvent.dragEnter(button, { dataTransfer });
+    expect(fireEvent.dragOver(button, { dataTransfer })).toBe(false);
+    expect(fireEvent.drop(button, { dataTransfer })).toBe(false);
+    expect(dropArea).toHaveAttribute("data-dragging", "false");
+    await waitFor(() =>
+      expect(mocks.uploadRouteImage).toHaveBeenCalledTimes(2),
+    );
+    expect(mocks.convertRouteImage).toHaveBeenNthCalledWith(1, photo);
+    expect(mocks.convertRouteImage).toHaveBeenNthCalledWith(2, secondPhoto);
   });
 
   it("処理中は追加を無効にし、変換後のWebPをアップロードに渡す", async () => {
@@ -75,8 +100,14 @@ describe("RouteImageEditor", () => {
       target: { files: [photo] },
     });
 
-    expect(await screen.findByRole("status")).toHaveTextContent("画像を追加中");
-    expect(screen.getByRole("button", { name: "画像を追加" })).toBeDisabled();
+    const uploadingButton = await screen.findByRole("button", {
+      name: "追加中…",
+    });
+    expect(uploadingButton).toBeDisabled();
+    expect(screen.getByRole("status")).toHaveTextContent("追加中…");
+    fireEvent.drop(uploadingButton, {
+      dataTransfer: { types: ["Files"], files: [photo] },
+    });
     await waitFor(() =>
       expect(mocks.uploadRouteImage).toHaveBeenCalledWith(1, webp),
     );
@@ -85,25 +116,44 @@ describe("RouteImageEditor", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "画像を追加" })).toBeEnabled(),
     );
+    expect(mocks.uploadRouteImage).toHaveBeenCalledOnce();
   });
 
-  it("上限に達したら追加を無効にする。表示できない画像も削除できる", async () => {
+  it("上限に達すると画像一覧の上にある追加ボタンが消え、画像は削除できる", async () => {
     const user = userEvent.setup();
     const editorProps = {
       ...emptyEditor,
-      initialImageLimit: 1,
       initialImages: [{ id: 42, sortOrder: 0, url: null }],
     };
-    render(<RouteImageEditor {...editorProps} disabled={false} />);
-    expect(screen.getByRole("button", { name: "画像を追加" })).toBeDisabled();
-    expect(screen.getByText("画像を表示できません")).toBeVisible();
+    const { rerender } = render(
+      <RouteImageEditor {...editorProps} disabled={false} />,
+    );
+    const addButton = screen.getByRole("button", { name: "画像を追加" });
+    const imageSlide = screen.getByRole("listitem");
+    expect(addButton.compareDocumentPosition(imageSlide)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(imageSlide).toContainElement(
+      screen.getByText("画像を表示できません"),
+    );
+    rerender(
+      <RouteImageEditor
+        {...editorProps}
+        initialImageLimit={1}
+        disabled={false}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "画像を追加" })).toBeNull();
+    expect(screen.getByRole("listitem")).toContainElement(
+      screen.getByText("画像を表示できません"),
+    );
     await user.click(
       screen.getByRole("button", { name: "ルート画像 1 を削除" }),
     );
     expect(mocks.deleteRouteImage).toHaveBeenCalledWith({ imageId: 42 });
   });
 
-  it("選択数が残り枠を超える場合はアップロードしない", () => {
+  it("ドロップした画像が残り枠を超える場合はアップロードしない", () => {
     render(
       <RouteImageEditor
         {...emptyEditor}
@@ -111,8 +161,8 @@ describe("RouteImageEditor", () => {
         disabled={false}
       />,
     );
-    fireEvent.change(screen.getByLabelText("追加するルート画像"), {
-      target: { files: [photo, photo] },
+    fireEvent.drop(screen.getByRole("button", { name: "画像を追加" }), {
+      dataTransfer: { types: ["Files"], files: [photo, photo] },
     });
     expect(mocks.toastError).toHaveBeenCalledWith(
       "追加できる画像はあと1枚です。",

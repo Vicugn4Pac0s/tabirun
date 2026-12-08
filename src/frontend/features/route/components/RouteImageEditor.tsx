@@ -1,8 +1,9 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
-import { useId, useRef } from "react";
+import { ImagePlus, Trash2 } from "lucide-react";
+import { useId } from "react";
 import type { RouterOutputs } from "~/trpc/react";
+import { FileDropZone } from "~/frontend/components/app-ui/FileDropZone";
 import { Button } from "~/frontend/components/ui/button";
 import { IconButton } from "~/frontend/components/ui/IconButton";
 import { useRouteImagesQuery } from "../api/useRouteImagesQuery";
@@ -25,7 +26,6 @@ export function RouteImageEditor({
   disabled,
 }: RouteImageEditorProps) {
   const headingId = useId();
-  const fileInput = useRef<HTMLInputElement>(null);
   const { data, error, refetch } = useRouteImagesQuery(routeId);
   const images = data?.images ?? initialImages;
   const maxImagesPerRoute = data?.maxImagesPerRoute ?? initialImageLimit;
@@ -34,7 +34,6 @@ export function RouteImageEditor({
     useRouteImageActions(routeId);
   const isBusy = disabled || isUploading || deletingId !== null;
   const isAtLimit = remaining === 0;
-  const canAddImages = !isBusy && !isAtLimit;
 
   return (
     <section
@@ -64,66 +63,42 @@ export function RouteImageEditor({
           </Button>
         </div>
       )}
-      {images.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          添付された画像はありません。
-        </p>
-      ) : (
-        <ImageCarousel label="ルート画像">
-          {images.map((image, index) => (
-            <div key={image.id} className="relative">
-              <ImageFrame
-                url={image.url}
-                alt={`ルート画像 ${index + 1}`}
-                onImageLoadError={() => void refetch({ cancelRefetch: false })}
-              />
-              <IconButton
-                icon={Trash2}
-                variant="destructiveOverlay"
-                size="sm"
-                className="absolute right-2 top-2"
-                aria-label={`ルート画像 ${index + 1} を削除`}
-                loading={deletingId === image.id}
-                disabled={isBusy}
-                onClick={() => void removeImage(image.id)}
-              />
-            </div>
-          ))}
-        </ImageCarousel>
-      )}
-      <div className="space-y-2">
-        <input
-          ref={fileInput}
-          type="file"
-          aria-label="追加するルート画像"
+      {(!isAtLimit || isUploading) && (
+        <FileDropZone
+          inputLabel="追加するルート画像"
           accept="image/jpeg,image/png,image/webp"
           multiple
-          hidden
-          disabled={!canAddImages}
-          onChange={(event) => {
-            const files = Array.from(event.currentTarget.files ?? []);
-            event.currentTarget.value = "";
+          disabled={disabled || deletingId !== null}
+          loading={isUploading}
+          onFilesSelected={(files) => {
             void addImages(files, remaining);
           }}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          disabled={!canAddImages}
-          onClick={() => fileInput.current?.click()}
         >
+          <ImagePlus aria-hidden="true" />
           画像を追加
-        </Button>
-        {isUploading ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            画像を追加中...
-          </p>
-        ) : isAtLimit ? (
-          <p className="text-sm text-muted-foreground">
-            画像は{maxImagesPerRoute}枚まで追加できます。
-          </p>
-        ) : null}
-      </div>
+        </FileDropZone>
+      )}
+      <ImageCarousel label="ルート画像">
+        {images.map((image, index) => (
+          <div key={image.id} className="relative">
+            <ImageFrame
+              url={image.url}
+              alt={`ルート画像 ${index + 1}`}
+              onImageLoadError={() => void refetch({ cancelRefetch: false })}
+            />
+            <IconButton
+              icon={Trash2}
+              variant="destructiveOverlay"
+              size="sm"
+              className="absolute right-2 top-2"
+              aria-label={`ルート画像 ${index + 1} を削除`}
+              loading={deletingId === image.id}
+              disabled={isBusy}
+              onClick={() => void removeImage(image.id)}
+            />
+          </div>
+        ))}
+      </ImageCarousel>
     </section>
   );
 }
