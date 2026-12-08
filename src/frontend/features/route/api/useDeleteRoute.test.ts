@@ -41,13 +41,15 @@ afterEach(cleanup);
 const input = { id: 42 };
 
 describe("useDeleteRoute", () => {
-  it("個別削除の成功時は一覧と対象の詳細をinvalidateする", async () => {
+  it("個別削除の成功時は一覧を更新し、対象の詳細は再取得せず無効化する", async () => {
     const { result } = renderHook(() => useDeleteRoute());
     await act(() => result.current.deleteRoute(input));
     expect(mutateAsync).toHaveBeenCalledExactlyOnceWith(input);
     expect(invalidateList).toHaveBeenCalledOnce();
     expect(invalidateDrafts).toHaveBeenCalledOnce();
-    expect(invalidateDetail).toHaveBeenCalledExactlyOnceWith(input);
+    expect(invalidateDetail).toHaveBeenCalledExactlyOnceWith(input, {
+      refetchType: "none",
+    });
   });
 
   it("個別削除の失敗時はinvalidateせずエラーを返す", async () => {
@@ -79,7 +81,9 @@ describe("useDeleteRoute", () => {
       expect(mutateAsync.mock.calls).toEqual([[{ id: 42 }], [{ id: 43 }]]);
       expect(invalidateList).toHaveBeenCalledOnce();
       expect(invalidateDrafts).toHaveBeenCalledOnce();
-      expect(invalidateDetail).toHaveBeenCalledExactlyOnceWith(undefined);
+      expect(invalidateDetail).toHaveBeenCalledExactlyOnceWith(undefined, {
+        refetchType: "none",
+      });
     },
   );
 

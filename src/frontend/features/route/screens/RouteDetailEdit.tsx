@@ -1,19 +1,26 @@
 "use client";
 
+import { useId } from "react";
 import type { RouterOutputs } from "~/trpc/react";
 import { BackLink } from "~/frontend/components/app-ui/BackLink";
 import { NavigationGuardProvider } from "~/frontend/providers/NavigationGuardProvider";
 import { WarningBanner } from "~/frontend/components/app-ui/WarningBanner";
-import { FormField } from "~/frontend/components/app-ui/FormField";
 import { Button } from "~/frontend/components/ui/button";
 import { Input } from "~/frontend/components/ui/input";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
+import { RouteImageEditor } from "../components/RouteImageEditor";
 import { useRouteDetailEdit } from "../hooks/useRouteDetailEdit";
 
 type RouteDetailEditProps = {
   route: Pick<
     RouterOutputs["route"]["getById"],
-    "id" | "title" | "status" | "direction" | "directionErrorCode"
+    | "id"
+    | "title"
+    | "status"
+    | "direction"
+    | "directionErrorCode"
+    | "images"
+    | "maxImagesPerRoute"
   >;
 };
 
@@ -21,6 +28,8 @@ type RouteDetailEditProps = {
 export function RouteDetailEdit({ route }: RouteDetailEditProps) {
   const { form, save, editMap, isSaving, canSave, confirmNavigation } =
     useRouteDetailEdit(route);
+  const titleId = useId();
+  const titleErrorId = `${titleId}-error`;
   const { errors, touchedFields, isSubmitted } = form.formState;
   const titleError =
     touchedFields.title || isSubmitted ? errors.title?.message : undefined;
@@ -43,21 +52,39 @@ export function RouteDetailEdit({ route }: RouteDetailEditProps) {
         </BackLink>
         <h1 className="text-2xl font-semibold">ルートの詳細を入力</h1>
         {warning && <WarningBanner>{warning}</WarningBanner>}
+        <RouteImageEditor
+          routeId={route.id}
+          initialImages={route.images}
+          initialImageLimit={route.maxImagesPerRoute}
+          disabled={isSaving}
+        />
         <form
           onSubmit={(event) => {
             void save(event);
           }}
           className="space-y-6"
         >
-          <FormField label="ルート名" error={titleError}>
-            {(fieldProps) => (
-              <Input
-                {...fieldProps}
-                {...form.register("title")}
-                disabled={isSaving}
-              />
+          <div className="space-y-4">
+            <h2 className="text-lg font-semibold">
+              <label htmlFor={titleId}>ルート名</label>
+            </h2>
+            <Input
+              id={titleId}
+              {...form.register("title")}
+              aria-invalid={Boolean(titleError)}
+              aria-describedby={titleError ? titleErrorId : undefined}
+              disabled={isSaving}
+            />
+            {titleError && (
+              <p
+                id={titleErrorId}
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {titleError}
+              </p>
             )}
-          </FormField>
+          </div>
           <div className="flex flex-wrap gap-3">
             <Button size="lg" type="submit" disabled={isSaving || !canSave}>
               {isSaving

@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TRPCError } from "@trpc/server";
 import { encode } from "@googlemaps/polyline-codec";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/postgres-js";
 import { db } from "~/server/db";
+import type * as ImageRepository from "~/server/features/route/images/repository";
 import { directionPreviewCache, routes } from "~/server/db/schema";
 import {
   getRoutePointsHash,
@@ -30,6 +32,10 @@ const {
   hasQuotaRemaining,
   incrementQuota,
   computeRoute,
+  findOwnedRouteImages,
+  findFirstRouteImagesMock,
+  signRouteImageUrls,
+  removeRouteImageFolder,
 } = vi.hoisted(() => ({
   findFirst: vi.fn(),
   select: vi.fn(),
@@ -49,6 +55,10 @@ const {
   hasQuotaRemaining: vi.fn(),
   incrementQuota: vi.fn(),
   computeRoute: vi.fn(),
+  findOwnedRouteImages: vi.fn(),
+  findFirstRouteImagesMock: vi.fn(),
+  signRouteImageUrls: vi.fn(),
+  removeRouteImageFolder: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("~/env", () => ({ env: { NODE_ENV: "test" } }));
@@ -63,6 +73,14 @@ vi.mock("~/server/db", () => ({
   },
 }));
 vi.mock("~/server/auth", () => ({ auth: vi.fn() }));
+vi.mock("~/server/features/route/images/repository", () => ({
+  findOwnedRouteImages,
+  findFirstRouteImages: findFirstRouteImagesMock,
+}));
+vi.mock("~/server/features/route/images/client", () => ({
+  signRouteImageUrls,
+  removeRouteImageFolder,
+}));
 vi.mock("~/server/features/direction/client", () => ({ computeRoute }));
 vi.mock("~/server/quota/service", () => ({
   hasQuotaRemaining,
@@ -126,6 +144,8 @@ const updateInput = { id: 1, points };
 beforeEach(() => {
   vi.resetAllMocks();
   hasQuotaRemaining.mockResolvedValue(true);
+  findOwnedRouteImages.mockResolvedValue([]);
+  findFirstRouteImagesMock.mockResolvedValue([]);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(now);
   transaction.mockImplementation(
@@ -168,20 +188,97 @@ describe("route.getByUser", () => {
     };
     selectWhere.mockResolvedValue([listRoute]);
 
-    await expect(createCaller().getByUser()).resolves.toEqual([listRoute]);
-    expect(select).toHaveBeenCalledWith({
-      id: routes.id,
-      title: routes.title,
-      distanceMeters: routes.distanceMeters,
-      createdById: routes.createdById,
-      createdAt: routes.createdAt,
-      updatedAt: routes.updatedAt,
-    });
+    await expect(createCaller().getByUser()).resolves.toEqual([
+      { ...listRoute, thumbnailUrl: null },
+    ]);
+    expect(signRouteImageUrls).not.toHaveBeenCalled();
+    expect(select).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: routes.id,
+        title: routes.title,
+        distanceMeters: routes.distanceMeters,
+        createdById: routes.createdById,
+        createdAt: routes.createdAt,
+        updatedAt: routes.updatedAt,
+      }),
+    );
     expect(computeRoute).not.toHaveBeenCalled();
     expect(selectFrom).toHaveBeenCalledWith(routes);
     expect(selectWhere).toHaveBeenCalledWith(
       and(eq(routes.createdById, "owner"), eq(routes.status, "completed")),
     );
+  });
+
+  it("所有者とルートIDを絞り、表示順とIDで各ルートの先頭を選ぶ", async () => {
+    const { findFirstRouteImages } = await vi.importActual<
+      typeof ImageRepository
+    >("~/server/features/route/images/repository");
+    const query = findFirstRouteImages(drizzle.mock(), "owner", [1, 2]).toSQL();
+    expect(query.sql).toContain(
+      'select distinct on ("tabirun_route_images"."route_id")',
+    );
+    expect(query.sql).toContain(
+      '"tabirun_route_images"."route_id" in ($1, $2)',
+    );
+    expect(query.sql).toContain('"tabirun_route"."created_by" = $3');
+    expect(query.sql).toContain(
+      'order by "tabirun_route_images"."route_id" asc, "tabirun_route_images"."sort_order" asc, "tabirun_route_images"."id" asc',
+    );
+    expect(query.params).toEqual([1, 2, "owner"]);
+  });
+
+  it("一覧のサムネイルを一括署名し、元のStorageパスは公開しない", async () => {
+    const firstPath = "routes/owner/1/first.webp";
+    const secondPath = "routes/owner/2/first.webp";
+    const firstUrl = "https://storage.example.test/first?token=signed";
+    const secondUrl = "https://storage.example.test/second?token=signed";
+    selectWhere.mockResolvedValue([
+      { ...savedRoute, id: 2 },
+      savedRoute,
+      { ...savedRoute, id: 3 },
+    ]);
+    findFirstRouteImagesMock.mockResolvedValue([
+      { routeId: 1, storagePath: firstPath },
+      { routeId: 2, storagePath: secondPath },
+    ]);
+    signRouteImageUrls.mockResolvedValue(
+      new Map([
+        [firstPath, firstUrl],
+        [secondPath, secondUrl],
+      ]),
+    );
+
+    await expect(createCaller().getByUser()).resolves.toEqual([
+      { ...savedRoute, id: 2, thumbnailUrl: secondUrl },
+      { ...savedRoute, thumbnailUrl: firstUrl },
+      { ...savedRoute, id: 3, thumbnailUrl: null },
+    ]);
+    expect(findFirstRouteImagesMock).toHaveBeenCalledExactlyOnceWith(
+      db,
+      "owner",
+      [2, 1, 3],
+    );
+    expect(signRouteImageUrls).toHaveBeenCalledExactlyOnceWith([
+      firstPath,
+      secondPath,
+    ]);
+  });
+
+  it("サムネイルの署名に失敗してもルート一覧を返す", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    selectWhere.mockResolvedValue([savedRoute]);
+    findFirstRouteImagesMock.mockResolvedValue([
+      { routeId: 1, storagePath: "routes/owner/1/first.webp" },
+    ]);
+    signRouteImageUrls.mockRejectedValue(new Error("Storage unavailable"));
+    try {
+      await expect(createCaller().getByUser()).resolves.toEqual([
+        { ...savedRoute, thumbnailUrl: null },
+      ]);
+      expect(log).toHaveBeenCalledOnce();
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it("別のユーザーでも、そのログインユーザーの所有者条件で取得する", async () => {
@@ -197,6 +294,7 @@ describe("route.getByUser", () => {
     selectWhere.mockResolvedValue([]);
 
     await expect(createCaller().getByUser()).resolves.toEqual([]);
+    expect(findFirstRouteImagesMock).not.toHaveBeenCalled();
   });
 
   it("未ログインでは一覧を取得しない", async () => {
@@ -235,12 +333,51 @@ describe("route.getById", () => {
     expect(computeRoute).not.toHaveBeenCalled();
   });
 
+  it("所有者にはストレージパスを含めず画像の署名URLを返す", async () => {
+    const storagePath = "routes/owner/1/image.webp";
+    const url = "https://storage.example.test/signed-image";
+    findOwnedRouteImages.mockResolvedValue([
+      { id: 7, sortOrder: 0, storagePath },
+    ]);
+    signRouteImageUrls.mockResolvedValue(new Map([[storagePath, url]]));
+
+    await expect(createCaller().getById({ id: 1 })).resolves.toMatchObject({
+      images: [{ id: 7, sortOrder: 0, url }],
+    });
+    expect(signRouteImageUrls).toHaveBeenCalledWith([storagePath]);
+  });
+
+  it("画像の署名URL発行に失敗しても全画像のURLをnullにして詳細を返す", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    findOwnedRouteImages.mockResolvedValue([
+      { id: 7, sortOrder: 0, storagePath: "routes/owner/1/first.webp" },
+      { id: 8, sortOrder: 1, storagePath: "routes/owner/1/second.webp" },
+    ]);
+    signRouteImageUrls.mockRejectedValue(new Error("Storage unavailable"));
+
+    try {
+      await expect(createCaller().getById({ id: 1 })).resolves.toMatchObject({
+        images: [
+          { id: 7, sortOrder: 0, url: null },
+          { id: 8, sortOrder: 1, url: null },
+        ],
+      });
+      expect(log).toHaveBeenCalledExactlyOnceWith(
+        "route images signing failed",
+      );
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it("IDと所有者の条件で取得し、保存済みの経路を返す", async () => {
     await expect(createCaller().getById({ id: 1 })).resolves.toEqual({
       ...savedRoute,
       points,
       direction: { ...snapshot, path: points },
       directionErrorCode: null,
+      images: [],
+      maxImagesPerRoute: 10,
     });
     expect(selectWhere).toHaveBeenCalledWith(
       and(eq(routes.id, 1), eq(routes.createdById, "owner")),
@@ -291,6 +428,8 @@ describe("route.getById", () => {
     await expect(
       createCaller("other").getById({ id: 1 }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect(findOwnedRouteImages).not.toHaveBeenCalled();
+    expect(signRouteImageUrls).not.toHaveBeenCalled();
     expect(selectWhere).toHaveBeenCalledWith(
       and(eq(routes.id, 1), eq(routes.createdById, "other")),
     );
@@ -347,6 +486,8 @@ describe("route.getById", () => {
       expect(result).toEqual({
         ...savedRoute,
         points,
+        images: [],
+        maxImagesPerRoute: 10,
         direction: null,
         directionErrorCode: "INTERNAL_SERVER_ERROR",
       });
@@ -615,6 +756,7 @@ describe("route.delete", () => {
     await expect(createCaller().delete({ id: 1 })).resolves.toBeUndefined();
 
     expect(remove).toHaveBeenCalledWith(routes);
+    expect(removeRouteImageFolder).toHaveBeenCalledWith("routes/owner/1");
     expect(removeWhere).toHaveBeenCalledWith(
       and(eq(routes.id, 1), eq(routes.createdById, "owner")),
     );
@@ -630,6 +772,7 @@ describe("route.delete", () => {
       and(eq(routes.id, 1), eq(routes.createdById, "other")),
     );
     expect(removeWhere).toHaveBeenCalledOnce();
+    expect(removeRouteImageFolder).not.toHaveBeenCalled();
   });
 
   it("存在しないルートは NOT_FOUND を返す", async () => {

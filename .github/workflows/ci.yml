@@ -30,6 +30,8 @@ jobs:
       NEXT_PUBLIC_GOOGLE_MAP_ID: ci-dummy-map-id
       NEXT_PRIVATE_GOOGLE_MAP_API_KEY: dummy
       DATABASE_URL: postgresql://user:pass@localhost:5432/dummy
+      SUPABASE_URL: https://supabase.example.test
+      SUPABASE_SERVICE_ROLE_KEY: ci-dummy
     steps:
       - name: Checkout
         uses: actions/checkout@v7

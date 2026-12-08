@@ -2,16 +2,20 @@ import { api } from "~/trpc/react";
 
 /**
  * ルート一覧と取得状態を返し、未取得時は空配列にする。
- * キャッシュは時間経過で古くせず、更新操作による無効化で再取得する。
+ * キャッシュは時間経過で古くせず、画像の読み込み失敗時はURLを再取得できる。
  */
 export const useRoutesQuery = () => {
-  const { data, ...query } = api.route.getByUser.useQuery(undefined, {
-    staleTime: Infinity,
-  });
+  const { data, isLoading, error, refetch } = api.route.getByUser.useQuery(
+    undefined,
+    {
+      staleTime: Infinity,
+    },
+  );
 
   return {
     routes: data ?? [],
-    isLoading: query.isLoading,
-    error: query.error,
+    isLoading,
+    error: data === undefined ? error : null,
+    refreshThumbnailUrls: () => void refetch({ cancelRefetch: false }),
   };
 };

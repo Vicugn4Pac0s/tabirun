@@ -27,7 +27,11 @@ import {
 } from "~/server/features/direction/domain";
 import { findReusableDirectionPreview } from "~/server/features/direction/repository";
 import { tryGetDirection } from "~/server/features/direction/service";
+import { getPlanLimits } from "~/server/quota/config";
 import { hasQuotaRemaining } from "~/server/quota/service";
+import { getRouteImages, removeDeletedRouteImages } from "./images/service";
+import { signRouteImageUrls } from "./images/client";
+import { findFirstRouteImages } from "./images/repository";
 import type { routes } from "~/server/db/schema";
 
 type RouteDirectionDb = Pick<
@@ -39,10 +43,36 @@ type RouteForDirection = Omit<typeof routes.$inferSelect, "points"> & {
 };
 
 /**
- * 指定ユーザーの完了済みルート一覧を返す。未登録なら空配列を返す。
+ * 指定ユーザーの完了済みルート一覧を返す。サムネイルの署名に失敗した場合も一覧は返す。
  */
-export function getUserRoutes(database: typeof db, userId: string) {
-  return findUserRoutes(database, userId);
+export async function getUserRoutes(database: typeof db, userId: string) {
+  const routes = await findUserRoutes(database, userId);
+  if (routes.length === 0) return [];
+
+  const firstImages = await findFirstRouteImages(
+    database,
+    userId,
+    routes.map(({ id }) => id),
+  );
+  const thumbnailUrls = new Map<number, string>();
+  if (firstImages.length > 0) {
+    try {
+      const urls = await signRouteImageUrls(
+        firstImages.map(({ storagePath }) => storagePath),
+      );
+      for (const { routeId, storagePath } of firstImages) {
+        const url = urls.get(storagePath);
+        if (url) thumbnailUrls.set(routeId, url);
+      }
+    } catch {
+      console.error("route thumbnails signing failed");
+    }
+  }
+
+  return routes.map((route) => ({
+    ...route,
+    thumbnailUrl: thumbnailUrls.get(route.id) ?? null,
+  }));
 }
 
 /** 指定ユーザーの下書き一覧を返す。未登録なら空配列を返す。 */
@@ -59,7 +89,7 @@ export async function getRouteDetail(
   userId: string,
   id: number,
 ) {
-  return database.transaction(async (tx) => {
+  const detail = await database.transaction(async (tx) => {
     const row = await findOwnedRouteForUpdate(tx, userId, id);
     if (!row) throw new TRPCError({ code: "NOT_FOUND" });
     const route = toRoute(row);
@@ -75,6 +105,12 @@ export async function getRouteDetail(
       ...directionResult,
     };
   });
+  const images = await getRouteImages(database, detail, userId);
+  return {
+    ...detail,
+    images,
+    maxImagesPerRoute: getPlanLimits().maxImagesPerRoute,
+  };
 }
 
 /** 地点を下書きとして登録し、経路を計算・保存してIDを返す。経路取得失敗でも地点は保存する。 */
@@ -172,6 +208,7 @@ export async function deleteRoute(
 ): Promise<void> {
   const deleted = await deleteOwnedRoute(database, userId, id);
   if (deleted.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
+  await removeDeletedRouteImages(userId, id);
 }
 
 /**

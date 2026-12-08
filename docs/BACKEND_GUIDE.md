@@ -57,26 +57,8 @@ featureは配置の単位、DDDは業務の概念や境界を考えるための�
 
 ## 7. サーバー専用の処理をfeatureごとに置く
 
-```text
-server/api/routers/                 入力・認証・呼び出し
-server/features/route/
-  service.ts                       操作・トランザクション・経路の再利用と保存
-  repository.ts                    所有者条件付きDB操作・行の変換
-server/features/direction/
-  service.ts                       経路取得と利用回数の計上
-  domain.ts                        hash・期限・再利用判定・保存用経路の組み立て
-  client.ts                        Googleへの通信・応答検証・経路復元
-server/features/user/
-  service.ts                       プロフィールの読み取り・更新
-  domain.ts                        保存済みの性別をフォーム用に検証
-server/features/pace/service.ts     公開ペース一覧の取得
-server/quota/                      利用枠の確認・計上
-server/auth/                       認証
-server/db/                         接続・schema
-```
-
 - `server/features` は読み取りに限定せず、サーバー専用の業務処理・DB操作・外部通信を置く。サーバー専用モジュールには `import "server-only"` を付ける。
-- feature内のファイル名は `service.ts`、`repository.ts`、`domain.ts`、`client.ts`、`constants.ts` と対応する `*.test.ts` に揃える。必要なものだけ作り、長くなった場合は同名のディレクトリに分けてよい。
+- feature内のファイル名は `service.ts`、`repository.ts`、`domain.ts`、`client.ts`、`constants.ts` と対応する `*.test.ts` に揃える。必要なものだけ作る。同じfeature内で、ルート画像のように関連する処理が複数ファイルにまたがる場合は、対象が分かるサブディレクトリにまとめてもよい。
 - `service.ts` は操作の順序・トランザクション・エラー判定を担当する。小さいfeatureのDB処理や、副作用のない読み取りも同じファイルに置いてよい。
 - `repository.ts` は所有者条件付きDB処理・行の変換を担当する。現在はロックや複数のDB操作を持つ `route` で分けており、全featureに機械的に作らない。
 - `domain.ts` は判断・計算・組み立ての純粋関数を置き、DB・client・tRPC context・環境変数に依存させない。入力の形や制約を表すschemaは `shared/schemas` に定義し、domainでは参照して使う。

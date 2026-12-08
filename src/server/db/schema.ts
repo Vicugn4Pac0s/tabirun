@@ -59,6 +59,25 @@ export const routes = createTable(
   ],
 );
 
+export const routeImages = createTable(
+  "route_images",
+  {
+    id: serial("id").primaryKey(),
+    routeId: integer("route_id")
+      .notNull()
+      .references(() => routes.id, { onDelete: "cascade" }),
+    storagePath: text("storage_path").notNull().unique(),
+    sortOrder: integer("sort_order").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
+  },
+  (image) => [
+    index("route_images_route_id_sort_order_idx").on(
+      image.routeId,
+      image.sortOrder,
+    ),
+  ],
+);
+
 // プレビュー経路の一時保持。期限切れは読み書き時に消し、定期ジョブは持たない。
 export const directionPreviewCache = createTable(
   "direction_preview_cache",

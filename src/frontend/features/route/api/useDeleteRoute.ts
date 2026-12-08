@@ -23,7 +23,8 @@ export const useDeleteRoute = () => {
     await Promise.all([
       utils.route.getByUser.invalidate(),
       utils.route.getDrafts.invalidate(),
-      utils.route.getById.invalidate(input),
+      // 画面を離れる前に削除済みルートを再取得すると NOT_FOUND になる。
+      utils.route.getById.invalidate(input, { refetchType: "none" }),
     ]);
   };
 

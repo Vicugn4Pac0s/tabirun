@@ -1,16 +1,30 @@
 import userEvent from "@testing-library/user-event";
-import { cleanup, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RouteDetail } from "./RouteDetail";
 import type { ComponentProps } from "react";
 import type { RouteMapCanvas } from "../components/RouteMapCanvas";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
 
-const { remove, deletionStatus, renderMapView } = vi.hoisted(() => ({
-  remove: vi.fn(),
-  deletionStatus: { isDeleting: false },
-  renderMapView: vi.fn(),
+vi.mock("embla-carousel-react", () => ({
+  default: () => [() => undefined, undefined],
 }));
+
+const { remove, deletionStatus, renderMapView, useRouteImagesQuery } =
+  vi.hoisted(() => ({
+    remove: vi.fn(),
+    deletionStatus: { isDeleting: false },
+    renderMapView: vi.fn(),
+    useRouteImagesQuery: vi.fn(),
+  }));
+vi.mock("../api/useRouteImagesQuery", () => ({ useRouteImagesQuery }));
 vi.mock("../hooks/useRouteDelete", () => ({
   useRouteDelete: () => ({ remove, isDeleting: deletionStatus.isDeleting }),
 }));
@@ -29,16 +43,32 @@ vi.mock("~/frontend/features/pace/components/PaceSelect", () => ({
 const route = {
   id: 1,
   title: "朝のルート",
+  status: "completed",
+  createdById: "owner",
+  createdAt: new Date("2026-10-24"),
+  updatedAt: null,
   direction: null,
-  directionErrorCode: null,
+  directionErrorCode: "INTERNAL_SERVER_ERROR" as const,
+  images: [],
+  maxImagesPerRoute: 10,
   points: [
     { lat: 35, lng: 135 },
     { lat: 36, lng: 136 },
   ],
-};
+} satisfies ComponentProps<typeof RouteDetail>["route"];
 beforeEach(() => {
   vi.clearAllMocks();
   deletionStatus.isDeleting = false;
+  useRouteImagesQuery.mockImplementation(
+    (
+      _routeId: number,
+      {
+        initialData,
+      }: { initialData: ComponentProps<typeof RouteDetail>["route"] },
+    ) => ({
+      data: { images: initialData.images },
+    }),
+  );
 });
 afterEach(cleanup);
 
@@ -60,7 +90,6 @@ describe("RouteDetail", () => {
       "/routes/1/details",
     );
     expect(screen.getByText("距離を表示できません。")).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(
       screen.getByRole("region", { name: "ルートの地図" }),
     ).toBeInTheDocument();
@@ -77,11 +106,105 @@ describe("RouteDetail", () => {
     );
     expect(renderMapView.mock.lastCall?.[0]).not.toHaveProperty("onPointClick");
   });
+  it("画像がないルートには画像欄を表示しない", () => {
+    render(<RouteDetail route={route} />);
+    expect(
+      screen.queryByRole("list", { name: "ルート画像" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("署名URLで画像を表示し、URLのない画像には案内を表示する", () => {
+    const url = "https://storage.example.test/route.webp?token=signed";
+    render(
+      <RouteDetail
+        route={{
+          ...route,
+          images: [
+            { id: 1, sortOrder: 0, url },
+            { id: 2, sortOrder: 1, url: null },
+          ],
+        }}
+      />,
+    );
+    const gallery = within(screen.getByRole("list", { name: "ルート画像" }));
+    expect(gallery.getByRole("img", { name: "ルート画像 1" })).toHaveAttribute(
+      "src",
+      url,
+    );
+    expect(gallery.getByText("画像を表示できません")).toBeVisible();
+    expect(gallery.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("読み込み失敗で署名URLを更新し、更新後も失敗したら再取得を繰り返さない", () => {
+    const expiredUrl = "https://storage.example.test/route.webp?token=expired";
+    const freshUrl = "https://storage.example.test/route.webp?token=fresh";
+    const refetch = vi.fn();
+    const image = { id: 1, sortOrder: 0, url: expiredUrl };
+    const routeWithImage = { ...route, images: [image] };
+    useRouteImagesQuery.mockReturnValue({ data: { images: [image] }, refetch });
+    const { rerender } = render(<RouteDetail route={routeWithImage} />);
+
+    expect(useRouteImagesQuery).toHaveBeenCalledWith(route.id, {
+      initialData: routeWithImage,
+    });
+    expect(refetch).not.toHaveBeenCalled();
+    fireEvent.error(screen.getByRole("img", { name: "ルート画像 1" }));
+    expect(refetch).toHaveBeenCalledExactlyOnceWith({ cancelRefetch: false });
+    expect(screen.getByText("画像を表示できません")).toBeVisible();
+
+    useRouteImagesQuery.mockReturnValue({
+      data: { images: [{ ...image, url: freshUrl }] },
+      refetch,
+    });
+    rerender(<RouteDetail route={routeWithImage} />);
+
+    const updatedImage = screen.getByRole("img", { name: "ルート画像 1" });
+    expect(updatedImage).toHaveAttribute("src", freshUrl);
+    fireEvent.error(updatedImage);
+    expect(refetch).toHaveBeenCalledOnce();
+    expect(screen.getByText("画像を表示できません")).toBeVisible();
+  });
+
+  it("横長と縦長の枠の高さを揃え、縦長は全体を表示する", async () => {
+    render(
+      <RouteDetail
+        route={{
+          ...route,
+          images: [
+            {
+              id: 1,
+              sortOrder: 0,
+              url: "https://storage.example.test/landscape.webp",
+            },
+            {
+              id: 2,
+              sortOrder: 1,
+              url: "https://storage.example.test/portrait.webp",
+            },
+          ],
+        }}
+      />,
+    );
+    const landscape = screen.getByRole("img", { name: "ルート画像 1" });
+    const portrait = screen.getByRole("img", { name: "ルート画像 2" });
+    Object.defineProperties(portrait, {
+      naturalWidth: { value: 800 },
+      naturalHeight: { value: 1600 },
+    });
+    fireEvent.load(portrait);
+
+    await waitFor(() => expect(portrait).toHaveClass("object-contain"));
+    expect(landscape).toHaveClass("object-cover");
+    expect(landscape.parentElement).toHaveStyle({ aspectRatio: "4 / 3" });
+    expect(portrait.parentElement).toHaveStyle({ aspectRatio: "4 / 3" });
+  });
+
   it("保存済みの距離とプロフィールから試算を表示する", () => {
     render(
       <RouteDetail
         route={{
           ...route,
+          directionErrorCode: null,
           direction: {
             directionSource: "routes_api",
             encodedPolyline: "saved",
@@ -133,6 +256,7 @@ describe("RouteDetail", () => {
       <RouteDetail
         route={{
           ...route,
+          directionErrorCode: null,
           direction: {
             directionSource: "straight_line",
             encodedPolyline: null,
