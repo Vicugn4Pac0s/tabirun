@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -123,6 +124,7 @@ export const users = createTable("user", {
   height: integer("height"),
   weight: integer("weight"),
   profileCompletedAt: timestamp("profile_completed_at", { mode: "date" }),
+  isAdmin: boolean("is_admin").notNull().default(false),
 });
 
 export const usersRelations = relations(users, ({ many }) => ({

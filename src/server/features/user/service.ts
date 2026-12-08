@@ -23,6 +23,15 @@ const profileColumns = {
   profileCompletedAt: true,
 } as const;
 
+/** 指定ユーザーの管理者フラグを取得し、ユーザーが存在しなければundefinedを返す。 */
+export async function getUserAdminStatus(database: typeof db, userId: string) {
+  const user = await database.query.users.findFirst({
+    where: eq(users.id, userId),
+    columns: { isAdmin: true },
+  });
+  return user?.isAdmin;
+}
+
 /**
  * ホーム表示に必要なプロフィール完了状態を読み取り、対象なしならundefinedを返す。
  * 認証・画面の出し分けは呼出側で行う。

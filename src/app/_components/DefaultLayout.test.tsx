@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DefaultLayout } from "./DefaultLayout";
 
 const session: Session = {
-  user: { id: "owner", name: "ランナー" },
+  user: { id: "owner", isAdmin: false, name: "ランナー" },
   expires: "2099-01-01T00:00:00.000Z",
 };
 

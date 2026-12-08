@@ -136,7 +136,9 @@ function createCaller(userId: string | null = "owner") {
   return routeRouter.createCaller({
     db,
     headers: new Headers(),
-    session: userId ? { user: { id: userId }, expires: "2099-01-01" } : null,
+    session: userId
+      ? { user: { id: userId, isAdmin: false }, expires: "2099-01-01" }
+      : null,
   });
 }
 const updateInput = { id: 1, points };

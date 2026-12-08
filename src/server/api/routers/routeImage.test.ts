@@ -47,7 +47,9 @@ function caller(userId: string | null = "owner") {
   return routeImageRouter.createCaller({
     db,
     headers: new Headers(),
-    session: userId ? { user: { id: userId }, expires: "2099-01-01" } : null,
+    session: userId
+      ? { user: { id: userId, isAdmin: false }, expires: "2099-01-01" }
+      : null,
   });
 }
 
