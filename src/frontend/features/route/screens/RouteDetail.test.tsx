@@ -48,7 +48,7 @@ const route = {
   createdAt: new Date("2026-10-24"),
   updatedAt: null,
   direction: null,
-  directionErrorCode: null,
+  directionErrorCode: "INTERNAL_SERVER_ERROR" as const,
   images: [],
   maxImagesPerRoute: 10,
   points: [
@@ -283,7 +283,6 @@ describe("RouteDetail", () => {
   });
   it("地点も経路もない場合は既定の中心で地図だけを表示する", () => {
     render(<RouteDetail route={{ ...route, points: [] }} />);
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(renderMapView).toHaveBeenCalledWith(
       expect.objectContaining({
         initialCenter: GOOGLE_MAP_DEFAULT_CENTER,

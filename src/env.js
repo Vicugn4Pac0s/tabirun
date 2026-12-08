@@ -2,8 +2,6 @@ import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 const isProduction = process.env.NODE_ENV === "production";
-const supabaseUrlSchema = z.url({ protocol: /^https?$/ });
-const supabaseServiceRoleKeySchema = z.string().min(1);
 
 export const env = createEnv({
   /**
@@ -16,12 +14,8 @@ export const env = createEnv({
     GOOGLE_CLIENT_SECRET: z.string(),
     NEXT_PRIVATE_GOOGLE_MAP_API_KEY: z.string().min(1),
     DATABASE_URL: z.url(),
-    SUPABASE_URL: isProduction
-      ? supabaseUrlSchema
-      : supabaseUrlSchema.optional(),
-    SUPABASE_SERVICE_ROLE_KEY: isProduction
-      ? supabaseServiceRoleKeySchema
-      : supabaseServiceRoleKeySchema.optional(),
+    SUPABASE_URL: z.url({ protocol: /^https?$/ }),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
