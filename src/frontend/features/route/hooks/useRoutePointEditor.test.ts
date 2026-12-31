@@ -1,13 +1,12 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { useRoutePointEditor } from "./useRoutePointEditor";
 
 afterEach(() => {
   cleanup();
-  vi.restoreAllMocks();
 });
 
-describe("useRoutePointEditor 地点上限", () => {
+describe("useRoutePointEditor", () => {
   it("27地点まで追加し、連続操作でも28地点目を拒否し、削除後は再追加できる", async () => {
     const points = Array.from({ length: 26 }, (_, i) => ({
       lat: 35 + i / 100,
@@ -15,7 +14,7 @@ describe("useRoutePointEditor 地点上限", () => {
     }));
     const last = { lat: 36, lng: 136 };
     const extra = { lat: 37, lng: 137 };
-    const { result } = renderHook(() => useRoutePointEditor({ points }));
+    const { result } = renderHook(() => useRoutePointEditor(points));
     await act(async () => {
       result.current.togglePoint(last);
       result.current.togglePoint(extra);
@@ -32,14 +31,13 @@ describe("useRoutePointEditor 地点上限", () => {
       lat: 35 + i / 100,
       lng: 135,
     }));
-    const { result } = renderHook(() => useRoutePointEditor({ points }));
+    const { result } = renderHook(() => useRoutePointEditor(points));
     await act(async () => result.current.togglePoint({ lat: 37, lng: 137 }));
     expect(result.current.points).toEqual(points);
-    expect(result.current.isDirty).toBe(false);
   });
   it("選択地点の追加・削除とUndoで登録状態と操作可否を更新する", async () => {
     const point = { lat: 35, lng: 135 };
-    const { result } = renderHook(() => useRoutePointEditor({ points: [] }));
+    const { result } = renderHook(() => useRoutePointEditor([]));
     expect(result.current.canTogglePoint).toBe(false);
     await act(async () => result.current.setSelectedPoint(point));
     expect(result.current.canTogglePoint).toBe(true);
@@ -63,7 +61,7 @@ describe("useRoutePointEditor 地点上限", () => {
       const selected = registered
         ? { lat: 35, lng: 135 }
         : { lat: 37, lng: 137 };
-      const { result } = renderHook(() => useRoutePointEditor({ points }));
+      const { result } = renderHook(() => useRoutePointEditor(points));
       await act(async () => result.current.setSelectedPoint(selected));
       expect(result.current.isSelectedPointInRoute).toBe(registered);
       expect(result.current.canTogglePoint).toBe(registered);
@@ -72,26 +70,22 @@ describe("useRoutePointEditor 地点上限", () => {
     },
   );
 
-  it("無効化中は選択地点操作・直接操作・Undo・リセットを行わない", async () => {
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-    const point = { lat: 35, lng: 135 };
+  it("再描画では編集を保持し、明示的なリセットで地点とUndo履歴を更新する", () => {
+    const point = { lat: 1, lng: 2 };
     const { result, rerender } = renderHook(
-      ({ disabled }) => useRoutePointEditor({ points: [] }, { disabled }),
-      { initialProps: { disabled: false } },
+      ({ points }) => useRoutePointEditor(points),
+      { initialProps: { points: [point] } },
     );
-    await act(async () => {
-      result.current.setSelectedPoint(point);
-      result.current.togglePoint(point);
-    });
-    rerender({ disabled: true });
-    expect(result.current.canTogglePoint).toBe(false);
-    await act(async () => {
-      result.current.toggleSelectedPoint();
-      result.current.togglePoint({ lat: 36, lng: 136 });
-      result.current.undo();
-      result.current.reset();
-    });
+
+    act(() => result.current.setSelectedPoint(point));
+    act(() => result.current.toggleSelectedPoint());
+    rerender({ points: [{ lat: 3, lng: 4 }] });
+    expect(result.current.points).toEqual([]);
+    expect(result.current.canUndo).toBe(true);
+
+    act(() => result.current.reset([point]));
     expect(result.current.points).toEqual([point]);
-    expect(confirm).not.toHaveBeenCalled();
+    expect(result.current.isSelectedPointInRoute).toBe(true);
+    expect(result.current.canUndo).toBe(false);
   });
 });

@@ -17,7 +17,7 @@
 - 新規 component は **named export**（既存の default export は触らない）。ファイル名は `PascalCase.tsx` = コンポーネント名。props 型は **`type XxxProps`**（新規のみ。既存は触らない）。
 - 新規の画面コンポーネントと `features/<feature>/hooks` の画面ロジックは **`function` 宣言**にする。`features/*/api/` の hook は **アロー関数**にする。
 - `src/app` から直接 import される client 境界には **`"use client"` を必ず付ける**。子 component への付与は任意。
-- 画面ロジック（送信・遷移・toast・二重送信防止・confirm）は `hooks/use<Feature><Action>` に出し、component は hook の戻り値を並べる（例: `useRouteCreateMap`、`useRouteEditMap`、`useRouteDelete`、`useRouteDetailEdit`）。
+- 画面ロジック（送信・遷移・toast・二重送信防止・confirm）は `hooks/use<Feature><Action>` に出し、component は hook の戻り値を並べる（例: `useRouteDelete`、`useRouteDetailEdit`）。地図作成・編集の保存イベントは、保存ボタンと遷移先を同じ画面で追えるように、各画面で扱う。
 - 再表示で state を捨てたい画面は page 側で `key` を渡す（例: `<RouteDetail key={route.id} route={route} />`、`<RouteEditMap key={route.id} route={route} />`）。
 - 差分は ReactNode の slot で受ける。地図画面の配置は `RouteMapLayout`（`mapContent`、`streetViewContent`、`topLeftContent`、`topRightContent`、`warningContent`、`bottomContent`、`panelContent`）。経路と地点の描画は `RouteMapCanvas` で、`GoogleMapProvider` の内側に置き、追加の地図要素は `children` で渡す。文言差分はオブジェクト1つで渡す（idle / pending など、同時に変わる文言をまとめる）。
 - props にデータ取得の hook を渡さない。取得は使う側（画面 or 葉の部品）で `features/*/api` の hook を呼ぶ（例: `PaceSelect` が `usePacesQuery` を内部で呼ぶ）。
@@ -29,7 +29,8 @@
 - フォームは react-hook-form + `zodResolver(shared/schemas の schema)`。フォーム値には `shared/schemas` で `z.infer` から定義した型を使う（例: `UserProfileUpdateInput`、`RouteCreateDraftInput`）。
 - 新規では `useForm` と送信処理を画面hookが持ち、フォームcomponentは渡されたformでフィールドを描画する。この形の現行例は `useUserInitialProfile` → `InitialProfileForm`（進行フラグは `isCompleting` を `isSubmitting` として渡す）。
 - プロフィール編集は `useUserProfileEdit` がformと送信を持ち、フィールドのJSXは画面 `UserProfileEdit` にある。ルート名の入力は `useRouteDetailEdit` と画面 `RouteDetailEdit` が同じ関係になる。
-- 地点の追加・削除・Undo・離脱確認を伴うルートでは `useRoutePointEditor` がformと編集状態を持つ。作成・編集画面のhook（`useRouteCreateMap`、`useRouteEditMap`）がそれを使う。
+- 地図でのルート作成・編集では `useRoutePointEditor` が地点一覧・選択・追加・削除・Undoを管理する。
+- `useRoutePointChanges` が地点一覧の検証と破棄確認を担当し、`RouteCreateMap` と `RouteEditMap` が保存・遷移を扱う。
 - ラベルとフィールドエラーは `FormField` を使う。子の入力には渡された `id`、`aria-invalid`、`aria-describedby` を展開する。エラー色は **`text-destructive`**。表示タイミングの判断は呼出側に残す（例: `RouteDetailEdit` は touched または submit 後に出す）。フィールドエラー専用の別部品は作らない。
 - 送信ボタンは送信中に無効化する。ルートの保存は `canSave` も含める。地図の保存は `disabled={!canSave || isSaving}`、ルート詳細は `disabled={isSaving || !canSave}`、プロフィール編集は `disabled={isUpdating}`。ラベルは pending 中に「保存中...」「更新中...」へ切り替える。
 
@@ -66,7 +67,7 @@
 - 戻り値は操作関数、進行フラグ、`error`、`reset`。進行フラグは動詞に合わせる（`isCreating`、`isUpdating`、`isDeleting`、`isCompleting`）。例: `useUpdateRoutePoints` は `{ updatePoints, isUpdating, error, reset }`。
 - `onSuccess` で影響する query を invalidate する。複数なら `Promise.all`。
 - mutation の結果は **`try { await ... } catch { toast.error(...) }`** で受ける。画面hookがtoastと二重送信防止を持つ。
-- 保存・削除後に一覧や詳細が RSC 由来の画面へ戻るときは `router.push` または `router.replace` の後に `router.refresh()`（例: `useUserProfileEdit` は `push`、`useRouteCreateMap` と `useRouteDelete` は `replace`）。
+- 保存・削除後に一覧や詳細が RSC 由来の画面へ戻るときは `router.push` または `router.replace` の後に `router.refresh()`（例: `useUserProfileEdit` は `push`、`RouteCreateMap` と `useRouteDelete` は `replace`）。
 
 ### エラー
 
@@ -83,7 +84,7 @@
 - feature内の複数ファイルで使う定数は `features/<feature>/constants.ts` に置く。ファイル内だけで使う定数はそのファイルに置く（例: `RunMetricsPanel` の `DEFAULT_WEIGHT_KG`）。
 - アプリ共通の定数・設定は `frontend/config.ts` に置く（例: 地図の初期位置・ズーム `GOOGLE_MAP_DEFAULT_CENTER`）。featureに閉じない共通型は `frontend/types/` に置く（例: `frontend/lib/running.ts` からも使う `Pace`）。入力制約とその推論型は `shared/schemas` に置く。
 - `components/ui` だけは shadcn 生成の kebab-case（例: `button.tsx`、`dropdown-menu.tsx`）。
-- hook ファイルは `useXxx.ts`。query は `useXxxQuery`、画面ロジック hook は `use<Feature><Action>`（例: `useRouteCreateMap`、`useRoutePointEditor`）。
+- hook ファイルは `useXxx.ts`。query は `useXxxQuery`、画面ロジック hook は `use<Feature><Action>`（例: `useRoutePointChanges`、`useRoutePointEditor`）。
 - lib: 1関数1ファイル、`camelCase` の動詞始まり（`getRouteMenuLabel.ts`）。汎用の計算群は1ファイルにまとめてよい（`frontend/lib/running.ts`）。
 - feature の型は `features/<feature>/types.ts`、Context は `features/<feature>/providers/XxxProvider.tsx`（例: `GoogleMapProvider`。`useGoogleMap` を同ファイルから export）。
 - feature非依存の共通Contextと関連部品は `frontend/providers/` に置く（例: `NavigationGuardProvider`、`GuardedLink`）。feature間の依存方向は `AGENTS.md` に従う。
