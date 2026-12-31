@@ -268,7 +268,16 @@ describe("RouteEditMap", () => {
     const user = userEvent.setup();
     render(<RouteEditMap route={route} />);
     await user.click(screen.getByRole("button", { name: "地点を削除" }));
-    await user.click(screen.getByRole("button", { name: "更新する" }));
+    const save = screen.getByRole("button", { name: "更新する" });
+    act(() => {
+      fireEvent.click(save);
+      fireEvent.click(save);
+    });
+    expect(updatePoints).toHaveBeenCalledOnce();
+    expect(
+      screen.getByRole("button", { name: "ルート操作を開く" }),
+    ).toBeDisabled();
+    expect(deleteRoute).not.toHaveBeenCalled();
     const back = screen.getByRole("link", { name: "ルート詳細に戻る" });
     expect(back).toHaveAttribute("aria-disabled", "true");
     await user.click(back);
@@ -436,9 +445,9 @@ describe("RouteEditMap", () => {
     expect(route.points).toHaveLength(3);
   });
 
-  it("ルート名を変えずに地点だけ変更して更新できる", async () => {
+  it("下書きの地点だけを更新して詳細入力へ戻る", async () => {
     const user = userEvent.setup();
-    render(<RouteEditMap route={route} />);
+    render(<RouteEditMap route={{ ...route, status: "draft" }} />);
     openDesktopPanel();
     await user.click(screen.getByRole("button", { name: "地点を削除" }));
     await waitFor(() =>
@@ -449,10 +458,11 @@ describe("RouteEditMap", () => {
       id: route.id,
       points: route.points.slice(1),
     });
+    expect(push).toHaveBeenCalledWith("/routes/1/details");
   });
 
   it("更新失敗時は入力と地点を保持して再試行できる", async () => {
-    updatePoints.mockRejectedValue(new Error("failed"));
+    updatePoints.mockRejectedValueOnce(new Error("failed"));
     const user = userEvent.setup();
     render(<RouteEditMap route={route} />);
     openDesktopPanel();
@@ -460,7 +470,11 @@ describe("RouteEditMap", () => {
     await user.click(screen.getByRole("button", { name: "更新する" }));
     expect(push).not.toHaveBeenCalled();
     expect(screen.getAllByRole("img")).toHaveLength(2);
-    expect(screen.getByRole("button", { name: "更新する" })).toBeEnabled();
+    const save = screen.getByRole("button", { name: "更新する" });
+    expect(save).toBeEnabled();
+    await user.click(save);
+    expect(updatePoints).toHaveBeenCalledTimes(2);
+    expect(push).toHaveBeenCalledWith("/routes/1");
   });
 
   it("編集中のリセットは承認時だけ行う", async () => {

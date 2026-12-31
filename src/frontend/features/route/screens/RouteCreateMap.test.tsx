@@ -254,7 +254,7 @@ describe("RouteCreateMap", () => {
     expect(push).toHaveBeenCalledWith("/");
   });
 
-  it("保存中は左上の戻るリンクから遷移しない", async () => {
+  it("保存を連打しても重複送信せず、保存中は編集と戻る操作を止める", async () => {
     let finish: (() => void) | undefined;
     createDraft.mockImplementation(
       () =>
@@ -269,7 +269,16 @@ describe("RouteCreateMap", () => {
       screen.getByRole("button", { name: "Street Viewを次の地点へ" }),
     );
     await user.click(screen.getByRole("button", { name: "地点を追加" }));
-    await user.click(screen.getByRole("button", { name: "詳細入力へ" }));
+    const save = screen.getByRole("button", { name: "詳細入力へ" });
+    act(() => {
+      fireEvent.click(save);
+      fireEvent.click(save);
+    });
+    expect(createDraft).toHaveBeenCalledOnce();
+    expect(screen.getByRole("button", { name: "地点を削除" })).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "ルート操作を開く" }),
+    ).toBeDisabled();
     const back = screen.getByRole("link", { name: "ホームへ戻る" });
     expect(back).toHaveAttribute("aria-disabled", "true");
     expect(back).toHaveAttribute("tabindex", "-1");
@@ -283,6 +292,32 @@ describe("RouteCreateMap", () => {
         screen.getByRole("link", { name: "ホームへ戻る" }),
       ).not.toHaveAttribute("aria-disabled"),
     );
+  });
+
+  it("保存失敗後も地点を保持し、同じ内容で再試行できる", async () => {
+    createDraft
+      .mockRejectedValueOnce(new Error("failed"))
+      .mockResolvedValueOnce({ id: 42 });
+    const user = userEvent.setup();
+    render(<RouteCreateMap defaultCenter={defaultCenter} />);
+    await user.click(screen.getByRole("button", { name: "地点を追加" }));
+    await user.click(
+      screen.getByRole("button", { name: "Street Viewを次の地点へ" }),
+    );
+    await user.click(screen.getByRole("button", { name: "地点を追加" }));
+
+    const save = screen.getByRole("button", { name: "詳細入力へ" });
+    await user.click(save);
+    expect(errorToast).toHaveBeenCalledWith(
+      expect.stringContaining("保存できませんでした"),
+    );
+    expect(save).toBeEnabled();
+
+    await user.click(save);
+    expect(createDraft).toHaveBeenCalledTimes(2);
+    expect(createDraft).toHaveBeenNthCalledWith(2, {
+      points: [defaultCenter, { lat: 36, lng: 136 }],
+    });
   });
 
   it("空の作成画面から地点を追加し、経路を再計算して保存する", async () => {

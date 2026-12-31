@@ -1,7 +1,10 @@
 "use client";
 
 import { STREET_VIEW_UNAVAILABLE_MESSAGE } from "../constants";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useUpdateRoutePoints } from "../api/useUpdateRoutePoints";
+import { useRouteDelete } from "../hooks/useRouteDelete";
 import { ActionsDropdownMenu } from "~/frontend/components/app-ui/ActionsDropdownMenu";
 import { GuardedLink } from "~/frontend/providers/GuardedLink";
 import { NavigationGuardProvider } from "~/frontend/providers/NavigationGuardProvider";
@@ -16,7 +19,8 @@ import {
   useStreetViewState,
 } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { GOOGLE_MAP_DEFAULT_CENTER } from "~/frontend/config";
-import { useRouteEditMap } from "../hooks/useRouteEditMap";
+import { useRoutePointEditor } from "../hooks/useRoutePointEditor";
+import { useRoutePointChanges } from "../hooks/useRoutePointChanges";
 import type { RouterOutputs } from "~/trpc/react";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
@@ -40,31 +44,73 @@ type RouteEditMapProps = {
 };
 
 function RouteEditMapContent({ route }: RouteEditMapProps) {
-  const { editor, save, isSaving, remove, isDeleting } = useRouteEditMap(route);
+  const router = useRouter();
+  const { updatePoints, isUpdating } = useUpdateRoutePoints();
+  const { remove: removeRoute, isDeleting } = useRouteDelete(route.id);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSaving = isSubmitting || isUpdating;
   const isBusy = isSaving || isDeleting;
+  const pointEditor = useRoutePointEditor(route.points);
+  const { saveInput, isDirty, confirmNavigation, discardChanges, markSaved } =
+    useRoutePointChanges(pointEditor);
+  const submitting = useRef(false);
   const {
     points,
-    isDirty,
-    canSave,
     canUndo,
     undo,
-    reset,
-    confirmDiscard,
     selectedPoint,
     setSelectedPoint,
     isSelectedPointInRoute,
     canTogglePoint,
     toggleSelectedPoint,
-  } = editor;
+  } = pointEditor;
   const { polylinePath, directions, isLoading, warningMessage } =
     useRouteEditDirection(route, points);
   const { pace, setPace, weightKg } = useRunEstimateInputs();
   const [panelOpen, setPanelOpen] = useState(false);
   const { unavailable } = useStreetViewState();
   const moveToPoint = useMoveStreetView();
+
+  const handleSave = async () => {
+    if (submitting.current || isBusy || !saveInput) return;
+    submitting.current = true;
+    setIsSubmitting(true);
+    try {
+      try {
+        await updatePoints({
+          id: route.id,
+          ...saveInput,
+        });
+      } catch {
+        toast.error(
+          "ルートを更新できませんでした。時間をおいて再度お試しください。",
+        );
+        return;
+      }
+      toast.success("ルートを更新しました。");
+      markSaved(saveInput.points);
+      router.push(
+        `/routes/${route.id}${route.status === "draft" ? "/details" : ""}`,
+      );
+      router.refresh();
+    } finally {
+      submitting.current = false;
+      setIsSubmitting(false);
+    }
+  };
+  const handleRemove = async () => {
+    if (submitting.current || isBusy) return;
+    submitting.current = true;
+    try {
+      await removeRoute();
+    } finally {
+      submitting.current = false;
+    }
+  };
+
   return (
     <NavigationGuardProvider
-      confirmNavigation={() => !isBusy && confirmDiscard()}
+      confirmNavigation={() => !isBusy && confirmNavigation()}
     >
       <h1 className="sr-only">ルートを編集</h1>
       <RouteMapLayout
@@ -130,13 +176,16 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
                 ルート詳細に戻る
               </GuardedLink>
             </DropdownMenuItem>
-            <DropdownMenuItem disabled={!isDirty || isBusy} onSelect={reset}>
+            <DropdownMenuItem
+              disabled={!isDirty || isBusy}
+              onSelect={discardChanges}
+            >
               リセット
             </DropdownMenuItem>
             <DropdownMenuItem
               className="text-destructive focus:text-destructive"
               disabled={isBusy}
-              onSelect={() => void remove()}
+              onSelect={() => void handleRemove()}
             >
               このルートを削除
             </DropdownMenuItem>
@@ -154,7 +203,7 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
             )}
             <RouteControls
               pointType={isSelectedPointInRoute ? "delete" : "add"}
-              canTogglePoint={canTogglePoint && !unavailable}
+              canTogglePoint={canTogglePoint && !unavailable && !isBusy}
               onTogglePoint={toggleSelectedPoint}
               leftButton={
                 <SubActionButton
@@ -168,9 +217,9 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
                 <SubActionButton
                   type="save"
                   label={isSaving ? "更新中..." : "更新する"}
-                  disabled={!canSave || isBusy}
+                  disabled={!saveInput || isBusy}
                   onClick={() => {
-                    void save();
+                    void handleSave();
                   }}
                 />
               }

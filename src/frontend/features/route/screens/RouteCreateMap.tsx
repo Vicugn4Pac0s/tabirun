@@ -2,6 +2,8 @@
 
 import { STREET_VIEW_UNAVAILABLE_MESSAGE } from "../constants";
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCreateRouteDraft } from "../api/useCreateRouteDraft";
 import { RouteDraftDialog } from "../components/RouteDraftDialog";
 import { ActionsDropdownMenu } from "~/frontend/components/app-ui/ActionsDropdownMenu";
 import { GuardedLink } from "~/frontend/providers/GuardedLink";
@@ -18,7 +20,8 @@ import {
 } from "~/frontend/features/googlemap/providers/GoogleMapProvider";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
 import { useRouteDraftDialog } from "../hooks/useRouteDraftDialog";
-import { useRouteCreateMap } from "../hooks/useRouteCreateMap";
+import { useRoutePointEditor } from "../hooks/useRoutePointEditor";
+import { useRoutePointChanges } from "../hooks/useRoutePointChanges";
 import { RouteMapLayout } from "../components/RouteMapLayout";
 import { RouteMapCanvas } from "../components/RouteMapCanvas";
 import { RouteStreetViewMarker } from "../components/RouteStreetViewMarker";
@@ -36,21 +39,24 @@ import RouteMenuButton from "../components/RouteMenuButton";
 type RouteCreateMapProps = { defaultCenter: google.maps.LatLngLiteral };
 
 function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
-  const { editor, save, isSaving } = useRouteCreateMap();
+  const router = useRouter();
+  const { createDraft, isCreating } = useCreateRouteDraft();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSaving = isSubmitting || isCreating;
+  const pointEditor = useRoutePointEditor([]);
+  const { saveInput, isDirty, confirmNavigation, discardChanges, markSaved } =
+    useRoutePointChanges(pointEditor);
+  const submitting = useRef(false);
   const {
     points,
-    isDirty,
-    canSave,
     canUndo,
     undo,
-    reset,
-    confirmDiscard,
     selectedPoint,
     setSelectedPoint,
     isSelectedPointInRoute,
     canTogglePoint,
     toggleSelectedPoint,
-  } = editor;
+  } = pointEditor;
   const { polylinePath, directions, isLoading, error } = useRoutePolylinePath(
     points,
     { canUseDirections: true },
@@ -65,9 +71,35 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
   const actionsTriggerRef = useRef<HTMLButtonElement>(null);
   const { unavailable } = useStreetViewState();
   const moveToPoint = useMoveStreetView();
+
+  const handleSave = async () => {
+    if (submitting.current || isSaving || !saveInput) return;
+    submitting.current = true;
+    setIsSubmitting(true);
+    try {
+      let id: number;
+      try {
+        const created = await createDraft(saveInput);
+        id = created.id;
+      } catch {
+        toast.error(
+          "ルートを保存できませんでした。時間をおいて再度お試しください。",
+        );
+        return;
+      }
+      markSaved(saveInput.points);
+      toast.success("ルートを保存しました。");
+      router.replace(`/routes/${id}/details`);
+      router.refresh();
+    } finally {
+      submitting.current = false;
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <NavigationGuardProvider
-      confirmNavigation={() => !isSaving && confirmDiscard()}
+      confirmNavigation={() => !isSaving && confirmNavigation()}
     >
       <h1 className="sr-only">ルートを作成</h1>
       <RouteDraftDialog
@@ -147,7 +179,10 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
             <DropdownMenuItem asChild>
               <GuardedLink href={"/"}>ホームへ戻る</GuardedLink>
             </DropdownMenuItem>
-            <DropdownMenuItem disabled={!isDirty || isSaving} onSelect={reset}>
+            <DropdownMenuItem
+              disabled={!isDirty || isSaving}
+              onSelect={discardChanges}
+            >
               リセット
             </DropdownMenuItem>
           </ActionsDropdownMenu>
@@ -164,7 +199,7 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
             )}
             <RouteControls
               pointType={isSelectedPointInRoute ? "delete" : "add"}
-              canTogglePoint={canTogglePoint && !unavailable}
+              canTogglePoint={canTogglePoint && !unavailable && !isSaving}
               onTogglePoint={toggleSelectedPoint}
               leftButton={
                 <SubActionButton
@@ -178,9 +213,9 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
                 <SubActionButton
                   type="save"
                   label={isSaving ? "保存中..." : "詳細入力へ"}
-                  disabled={!canSave || isSaving}
+                  disabled={!saveInput || isSaving}
                   onClick={() => {
-                    void save();
+                    void handleSave();
                   }}
                 />
               }
