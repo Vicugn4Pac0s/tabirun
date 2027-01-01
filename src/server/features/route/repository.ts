@@ -133,18 +133,21 @@ export function deleteOwnedRoute(
 /**
  * 所有ルートの経路キャッシュを保存し、更新したIDの配列を返す。更新日は変更しない。
  * 対象がなければ空配列を返す。取得・計算と同じトランザクション内で使う。
+ * 区分がundefinedなら既存値を保持する。
  */
 export function saveOwnedRouteDirection(
   tx: Pick<typeof db, "update">,
   userId: string,
   id: number,
   result: SavedRouteDirection,
+  distanceCategory?: (typeof routes.$inferSelect)["distanceCategory"],
 ) {
   return tx
     .update(routes)
     .set({
       encodedPolyline: result.encodedPolyline,
       distanceMeters: result.distanceMeters,
+      ...(distanceCategory === undefined ? {} : { distanceCategory }),
       duration: result.duration,
       directionSource: result.directionSource,
       directionCalculatedAt: result.directionCalculatedAt,

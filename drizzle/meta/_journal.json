@@ -71,6 +71,13 @@
       "when": 1796733853331,
       "tag": "0009_user_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798793596358,
+      "tag": "0010_furry_the_watchers",
+      "breakpoints": true
     }
   ]
 }

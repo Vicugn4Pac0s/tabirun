@@ -32,6 +32,9 @@ export const routes = createTable(
     points: text("points").notNull(),
     encodedPolyline: text("encoded_polyline"),
     distanceMeters: integer("distance_meters"),
+    distanceCategory: text("distance_category", {
+      enum: ["short", "middle", "long", "extra_long"],
+    }),
     duration: text("duration"),
     directionSource: varchar("direction_source", {
       length: 20,
@@ -53,6 +56,10 @@ export const routes = createTable(
   (route) => [
     check("route_title_not_blank", sql`${route.title} ~ '[^[:space:]]'`),
     check("route_status_valid", sql`${route.status} in ('draft', 'completed')`),
+    check(
+      "route_distance_category_valid",
+      sql`${route.distanceCategory} in ('short', 'middle', 'long', 'extra_long')`,
+    ),
     index("created_by_idx").on(route.createdById),
     index("route_created_by_status_idx").on(route.createdById, route.status),
     index("title_idx").on(route.title),

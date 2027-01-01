@@ -100,7 +100,10 @@ const savedRoute = {
   createdById: "owner",
   createdAt: new Date("2026-10-24T00:00:00Z"),
   updatedAt: null,
-} satisfies Omit<typeof routes.$inferSelect, keyof RouteDirectionSnapshot>;
+} satisfies Omit<
+  typeof routes.$inferSelect,
+  keyof RouteDirectionSnapshot | "distanceCategory"
+>;
 const snapshot: RouteDirectionSnapshot = {
   directionSource: "routes_api",
   encodedPolyline: encode(points.map(({ lat, lng }) => [lat, lng])),
@@ -112,6 +115,7 @@ const snapshot: RouteDirectionSnapshot = {
 const routeWithCache = {
   ...savedRoute,
   ...snapshot,
+  distanceCategory: null,
 } satisfies typeof routes.$inferSelect;
 const emptyCache = {
   encodedPolyline: null,
@@ -121,7 +125,11 @@ const emptyCache = {
   directionCalculatedAt: null,
   directionPointsHash: null,
 };
-const routeWithoutCache = { ...savedRoute, ...emptyCache };
+const routeWithoutCache = {
+  ...savedRoute,
+  ...emptyCache,
+  distanceCategory: null,
+};
 
 function failAfterRequest(error: Error) {
   computeRoute.mockImplementation(
@@ -549,6 +557,7 @@ describe("下書きと分割した更新API", () => {
           directionSource: "straight_line",
           encodedPolyline: null,
           distanceMeters: null,
+          distanceCategory: null,
         }),
       );
       expect(previewLimit).toHaveBeenCalled();
@@ -572,7 +581,10 @@ describe("下書きと分割した更新API", () => {
     });
     expect(computeRoute).toHaveBeenCalledOnce();
     expect(updateSet).toHaveBeenCalledWith(
-      expect.objectContaining({ distanceMeters: 1500 }),
+      expect.objectContaining({
+        distanceMeters: 1500,
+        distanceCategory: "short",
+      }),
     );
   });
 
@@ -607,6 +619,7 @@ describe("下書きと分割した更新API", () => {
       points: JSON.stringify(nextPoints),
       updatedAt: now,
       ...emptyCache,
+      distanceCategory: null,
     });
     expect(updateWhere).toHaveBeenCalledWith(
       and(eq(routes.id, 1), eq(routes.createdById, "owner")),
@@ -620,7 +633,8 @@ describe("下書きと分割した更新API", () => {
     expect(computeRoute).not.toHaveBeenCalled();
   });
 
-  it("地点更新の経路取得に失敗しても、変更地点とキャッシュ無効化は保存する", async () => {
+  it("地点更新の経路取得に失敗しても、変更地点を保存して古い区分を解除する", async () => {
+    lock.mockResolvedValue([{ ...routeWithCache, distanceCategory: "short" }]);
     failAfterRequest(new TRPCError({ code: "INTERNAL_SERVER_ERROR" }));
     const nextPoints = [...points, { lat: 37, lng: 137 }];
     await expect(
@@ -630,6 +644,7 @@ describe("下書きと分割した更新API", () => {
       points: JSON.stringify(nextPoints),
       updatedAt: now,
       ...emptyCache,
+      distanceCategory: null,
     });
   });
 
@@ -991,12 +1006,14 @@ describe("route.updatePoints", () => {
       points: JSON.stringify(changed),
       updatedAt: now,
       ...emptyCache,
+      distanceCategory: null,
     });
     expect(updateSet).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({
         directionPointsHash: getRoutePointsHash(changed),
         encodedPolyline: snapshot.encodedPolyline,
+        distanceCategory: "short",
       }),
     );
     expect(computeRoute).toHaveBeenCalledExactlyOnceWith(
@@ -1022,6 +1039,7 @@ describe("route.updatePoints", () => {
       points: JSON.stringify(changed),
       updatedAt: now,
       ...emptyCache,
+      distanceCategory: null,
     });
     expect(incrementQuota).toHaveBeenCalledExactlyOnceWith(
       db,
@@ -1170,6 +1188,7 @@ describe.each(["createDraft", "updatePoints"] as const)(
           directionSource: "routes_api",
           encodedPolyline: previewPolyline,
           distanceMeters: 1200,
+          distanceCategory: "short",
           duration: "600s",
           directionCalculatedAt: previewCalculatedAt,
           directionPointsHash: getRoutePointsHash(previewPoints),
