@@ -1,5 +1,12 @@
 import type { UserProfileUpdateInput } from "~/shared/schemas";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterAll,
@@ -13,12 +20,13 @@ import {
 } from "vitest";
 import { UserProfileEdit } from "./UserProfileEdit";
 
-const { save, push, refresh, success, error } = vi.hoisted(() => ({
+const { save, push, refresh, success, error, status } = vi.hoisted(() => ({
   save: vi.fn(),
   push: vi.fn(),
   refresh: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
+  status: { pending: false },
 }));
 const profile: UserProfileUpdateInput = {
   birthDate: "1990-01-01",
@@ -30,12 +38,16 @@ const profile: UserProfileUpdateInput = {
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 vi.mock("sonner", () => ({ toast: { success, error } }));
 vi.mock("~/frontend/features/user/api/useUpdateUserProfile", () => ({
-  useUpdateUserProfile: () => ({ updateUserProfile: save, isUpdating: false }),
+  useUpdateUserProfile: () => ({
+    updateUserProfile: save,
+    isUpdating: status.pending,
+  }),
 }));
 vi.mock("~/frontend/features/pace/api/usePacesQuery", () => ({
   usePacesQuery: () => ({ paces: [{ value: "6:00" }], error: null }),
 }));
 beforeEach(() => {
+  status.pending = false;
   save.mockResolvedValue(undefined);
 });
 afterEach(() => {
@@ -171,7 +183,7 @@ describe("UserProfileEdit", () => {
     expect(push).toHaveBeenCalledWith("/");
     expect(refresh).toHaveBeenCalledOnce();
   });
-  it("保存中は入力と保存ボタンを無効にし、完了まで遷移しない", async () => {
+  it("連続送信とAPI処理中の送信を防ぎ、完了まで入力と保存ボタンを無効にする", async () => {
     let finish: () => void = vi.fn();
     save.mockImplementation(
       () =>
@@ -180,9 +192,17 @@ describe("UserProfileEdit", () => {
         }),
     );
     const user = userEvent.setup();
-    render(<UserProfileEdit initialValues={profile} />);
+    const { rerender } = render(<UserProfileEdit initialValues={profile} />);
     await user.clear(screen.getByRole("spinbutton", { name: "体重(kg)" }));
-    await user.click(screen.getByRole("button", { name: "保存する" }));
+    const form = screen
+      .getByRole("button", { name: "保存する" })
+      .closest("form");
+    if (!form) throw new Error("プロフィール編集フォームが見つかりません");
+
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "更新中..." })).toBeDisabled(),
     );
@@ -192,8 +212,16 @@ describe("UserProfileEdit", () => {
         .every((input) => input.hasAttribute("disabled")),
     ).toBe(true);
     expect(push).not.toHaveBeenCalled();
-    finish();
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
+    await act(async () => finish());
+    expect(push).toHaveBeenCalledExactlyOnceWith("/");
+    expect(save).toHaveBeenCalledExactlyOnceWith({ weight: null });
+
+    status.pending = true;
+    rerender(<UserProfileEdit initialValues={profile} />);
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    expect(save).toHaveBeenCalledOnce();
   });
   it("入力エラーでは送信せず、エラーをフィールドに表示する", async () => {
     const user = userEvent.setup();

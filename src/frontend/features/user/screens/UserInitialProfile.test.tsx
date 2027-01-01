@@ -1,14 +1,22 @@
 import type { UserInitialProfileInput } from "~/shared/schemas";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UserInitialProfile } from "./UserInitialProfile";
 
-const { save, refresh, success, error } = vi.hoisted(() => ({
+const { save, refresh, success, error, status } = vi.hoisted(() => ({
   save: vi.fn(),
   refresh: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
+  status: { pending: false },
 }));
 const profile: UserInitialProfileInput = {
   birthDate: "1990-01-01",
@@ -22,7 +30,7 @@ vi.mock("sonner", () => ({ toast: { success, error } }));
 vi.mock("~/frontend/features/user/api/useCompleteInitialProfile", () => ({
   useCompleteInitialProfile: () => ({
     completeInitialProfile: save,
-    isCompleting: false,
+    isCompleting: status.pending,
   }),
 }));
 vi.mock("~/frontend/features/pace/api/usePacesQuery", () => ({
@@ -30,6 +38,7 @@ vi.mock("~/frontend/features/pace/api/usePacesQuery", () => ({
 }));
 
 beforeEach(() => {
+  status.pending = false;
   save.mockResolvedValue(undefined);
 });
 afterEach(() => {
@@ -70,6 +79,39 @@ describe("UserInitialProfile", () => {
     );
     expect(save).toHaveBeenCalledTimes(2);
     expect(refresh).toHaveBeenCalledOnce();
+  });
+  it("連続送信とAPI処理中の送信を防ぐ", async () => {
+    let finish: () => void = vi.fn();
+    save.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { rerender } = render(<UserInitialProfile initialValues={profile} />);
+    const form = screen
+      .getByRole("button", { name: "初期設定を完了" })
+      .closest("form");
+    if (!form) throw new Error("初期設定フォームが見つかりません");
+
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(screen.getByRole("button", { name: "保存中..." })).toBeDisabled();
+    expect(refresh).not.toHaveBeenCalled();
+
+    await act(async () => finish());
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(save).toHaveBeenCalledOnce();
+
+    status.pending = true;
+    rerender(<UserInitialProfile initialValues={profile} />);
+    await act(async () => {
+      fireEvent.submit(form);
+    });
+    expect(save).toHaveBeenCalledOnce();
   });
   it("初回設定の必須項目が未入力なら送信しない", async () => {
     const user = userEvent.setup();
