@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type FormEvent } from "react";
+import { useId } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,7 @@ import {
   routeUpdateDetailsSchema,
   type RouteUpdateDetailsInput,
 } from "~/shared/schemas";
+import { useSubmitGuard } from "~/frontend/hooks/shared/useSubmitGuard";
 import { useUnsavedChangesGuard } from "~/frontend/hooks/shared/useUnsavedChangesGuard";
 import type { RouterOutputs } from "~/trpc/react";
 import { BackLink } from "~/frontend/components/app-ui/BackLink";
@@ -44,45 +45,35 @@ export function RouteDetailEdit({ route }: RouteDetailEditProps) {
     defaultValues: { id: route.id, title: route.title },
     mode: "onChange",
   });
-  const submitting = useRef(false);
+  const { guardSubmit, isSubmitLocked } = useSubmitGuard();
   const { isDirty, isValid, isSubmitting } = form.formState;
   const isSaving = isUpdating || isCompleting || isSubmitting;
 
   const canSave = isValid && (route.status === "draft" || isDirty);
   const confirmUnsavedChanges = useUnsavedChangesGuard(isDirty);
   const confirmNavigation = () =>
-    !submitting.current && !isSaving && confirmUnsavedChanges();
+    !isSubmitLocked() && !isSaving && confirmUnsavedChanges();
 
-  function handleSave(event: FormEvent<HTMLFormElement>) {
-    if (submitting.current || isSaving) {
-      event.preventDefault();
+  const submit = form.handleSubmit(async (values) => {
+    try {
+      if (form.formState.isDirty) {
+        await updateDetails(values);
+        form.reset(values);
+      }
+      if (route.status === "draft") {
+        await completeRoute({ id: route.id });
+      }
+    } catch {
+      toast.error(
+        "ルートを保存できませんでした。時間をおいて再度お試しください。",
+      );
       return;
     }
-
-    submitting.current = true;
-    const handleSubmit = form.handleSubmit(async (values) => {
-      try {
-        if (form.formState.isDirty) {
-          await updateDetails(values);
-          form.reset(values);
-        }
-        if (route.status === "draft") {
-          await completeRoute({ id: route.id });
-        }
-      } catch {
-        toast.error(
-          "ルートを保存できませんでした。時間をおいて再度お試しください。",
-        );
-        return;
-      }
-      toast.success("ルートを保存しました。");
-      router.push(`/routes/${route.id}`);
-      router.refresh();
-    });
-    void handleSubmit(event).finally(() => {
-      submitting.current = false;
-    });
-  }
+    toast.success("ルートを保存しました。");
+    router.push(`/routes/${route.id}`);
+    router.refresh();
+  });
+  const handleSave = guardSubmit(submit, isSaving);
 
   const titleId = useId();
   const titleErrorId = `${titleId}-error`;

@@ -1,8 +1,8 @@
-import { useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { useSubmitGuard } from "~/frontend/hooks/shared/useSubmitGuard";
 import { useCompleteInitialProfile } from "~/frontend/features/user/api/useCompleteInitialProfile";
 import {
   userInitialProfileSchema,
@@ -24,7 +24,7 @@ export function useUserInitialProfile(
     defaultValues: initialValues,
   });
 
-  const submitting = useRef(false);
+  const { guardSubmit } = useSubmitGuard();
   const submit = form.handleSubmit(async (values) => {
     try {
       await completeInitialProfile(values);
@@ -37,16 +37,7 @@ export function useUserInitialProfile(
     toast.success("初期設定を保存しました。");
     router.refresh();
   });
-  const save: typeof submit = (event) => {
-    if (submitting.current || isCompleting) {
-      event?.preventDefault();
-      return Promise.resolve();
-    }
-    submitting.current = true;
-    return submit(event).finally(() => {
-      submitting.current = false;
-    });
-  };
+  const save = guardSubmit(submit, isCompleting);
 
   return {
     form,

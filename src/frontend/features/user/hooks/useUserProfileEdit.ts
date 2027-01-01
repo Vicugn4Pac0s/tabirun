@@ -1,8 +1,8 @@
-import { useRef } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { useSubmitGuard } from "~/frontend/hooks/shared/useSubmitGuard";
 import { useUpdateUserProfile } from "~/frontend/features/user/api/useUpdateUserProfile";
 import {
   userProfileUpdateSchema,
@@ -21,7 +21,7 @@ export function useUserProfileEdit(initialValues: UserProfileUpdateInput) {
     defaultValues: initialValues,
   });
   const { dirtyFields } = form.formState;
-  const submitting = useRef(false);
+  const { guardSubmit } = useSubmitGuard();
   const submit = form.handleSubmit(async (values) => {
     const changes: UserProfileUpdateInput = {};
     if (dirtyFields.birthDate) changes.birthDate = values.birthDate;
@@ -46,15 +46,6 @@ export function useUserProfileEdit(initialValues: UserProfileUpdateInput) {
     router.push("/");
     router.refresh();
   });
-  const save: typeof submit = (event) => {
-    if (submitting.current || isUpdating) {
-      event?.preventDefault();
-      return Promise.resolve();
-    }
-    submitting.current = true;
-    return submit(event).finally(() => {
-      submitting.current = false;
-    });
-  };
+  const save = guardSubmit(submit, isUpdating);
   return { form, save, isUpdating: isUpdating || form.formState.isSubmitting };
 }
