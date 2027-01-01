@@ -17,22 +17,21 @@
 - 新規 component は **named export**（既存の default export は触らない）。ファイル名は `PascalCase.tsx` = コンポーネント名。props 型は **`type XxxProps`**（新規のみ。既存は触らない）。
 - 新規の画面コンポーネントと `features/<feature>/hooks` の画面ロジックは **`function` 宣言**にする。`features/*/api/` の hook は **アロー関数**にする。
 - `src/app` から直接 import される client 境界には **`"use client"` を必ず付ける**。子 component への付与は任意。
-- 画面ロジック（送信・遷移・toast・二重送信防止・confirm）は `hooks/use<Feature><Action>` に出し、component は hook の戻り値を並べる（例: `useRouteDelete`、`useRouteDetailEdit`）。地図作成・編集の保存イベントは、保存ボタンと遷移先を同じ画面で追えるように、各画面で扱う。
+- フォームの送信から保存・成功後の遷移までの流れは画面に置く（例 `RouteDetailEdit`、`UserInitialProfile`、`UserProfileEdit`）。二重送信防止や離脱確認は共通フックに、保存結果の通知は共通関数に切り出す。
 - 再表示で state を捨てたい画面は page 側で `key` を渡す（例: `<RouteDetail key={route.id} route={route} />`、`<RouteEditMap key={route.id} route={route} />`）。
 - 差分は ReactNode の slot で受ける。地図画面の配置は `RouteMapLayout`（`mapContent`、`streetViewContent`、`topLeftContent`、`topRightContent`、`warningContent`、`bottomContent`、`panelContent`）。経路と地点の描画は `RouteMapCanvas` で、`GoogleMapProvider` の内側に置き、追加の地図要素は `children` で渡す。文言差分はオブジェクト1つで渡す（idle / pending など、同時に変わる文言をまとめる）。
 - props にデータ取得の hook を渡さない。取得は使う側（画面 or 葉の部品）で `features/*/api` の hook を呼ぶ（例: `PaceSelect` が `usePacesQuery` を内部で呼ぶ）。
 - `src/frontend/components/app-ui` の部品は tRPC・feature・業務文言を持たない（例: `WarningBanner`、`StatValue`、`Selectbox`、`FormField`、`InlineError`、`LoadingOverlay`、`PageContainer`、`ResponsivePanel`、`ActionsDropdownMenu`）。
-- 共通の離脱確認は `NavigationGuardProvider` が配下に `confirmNavigation` を渡す。置くのは画面側（`RouteCreateMap`、`RouteEditMap`、`RouteDetailEdit`）。`RouteMapLayout` は受け取らない。`GuardedLink` は Next.js の `Link` の `onNavigate` で確認し、拒否時は遷移を中止する。Providerの外では通常どおり遷移する。
+- `useUnsavedChangesGuard` は未保存時のブラウザー離脱とアプリ内の遷移確認を扱う。`NavigationGuardProvider` は配下に `confirmNavigation` を渡す。置くのは画面側（`RouteCreateMap`、`RouteEditMap`、`RouteDetailEdit`）。`RouteMapLayout` は受け取らない。`GuardedLink` は Next.js の `Link` の `onNavigate` で確認し、拒否時は遷移を中止する。Providerの外では通常どおり遷移する。
 
 ## 2. フォーム
 
 - フォームは react-hook-form + `zodResolver(shared/schemas の schema)`。フォーム値には `shared/schemas` で `z.infer` から定義した型を使う（例: `UserProfileUpdateInput`、`RouteCreateDraftInput`）。
-- 新規では `useForm` と送信処理を画面hookが持ち、フォームcomponentは渡されたformでフィールドを描画する。この形の現行例は `useUserInitialProfile` → `InitialProfileForm`（進行フラグは `isCompleting` を `isSubmitting` として渡す）。
-- プロフィール編集は `useUserProfileEdit` がformと送信を持ち、フィールドのJSXは画面 `UserProfileEdit` にある。ルート名の入力は `useRouteDetailEdit` と画面 `RouteDetailEdit` が同じ関係になる。
+- 画面で `useForm` の初期値とバリデーションを定義し、`handleSubmit` と保存処理を接続する。二重送信を防ぐ `guardSubmit` には、API フックが返す進行フラグを渡す。複数の保存 API を使う画面では、それらの進行フラグを論理和で渡す。
 - 地図でのルート作成・編集では `useRoutePointEditor` が地点一覧・選択・追加・削除・Undoを管理する。
 - `useRoutePointChanges` が地点一覧の検証と破棄確認を担当し、`RouteCreateMap` と `RouteEditMap` が保存・遷移を扱う。
 - ラベルとフィールドエラーは `FormField` を使う。子の入力には渡された `id`、`aria-invalid`、`aria-describedby` を展開する。エラー色は **`text-destructive`**。表示タイミングの判断は呼出側に残す（例: `RouteDetailEdit` は touched または submit 後に出す）。フィールドエラー専用の別部品は作らない。
-- 送信ボタンは送信中に無効化する。ルートの保存は `canSave` も含める。地図の保存は `disabled={!canSave || isSaving}`、ルート詳細は `disabled={isSaving || !canSave}`、プロフィール編集は `disabled={isUpdating}`。ラベルは pending 中に「保存中...」「更新中...」へ切り替える。
+- API が保存中、またはフォームが送信中なら、画面用の `isSaving` を true にする。入力と送信ボタンの無効化と、ボタンの「保存中...」「更新中...」表示に使う。ルートの保存ボタンには `canSave` の条件も含める。
 
 ## 3. ボタンと見た目
 
@@ -40,7 +39,7 @@
 - 色・枠線・影は `variant`（`default` / `outline` / `ghost`）、高さ・内側の余白・文字サイズ・角丸は `size`（`default` / `sm` / `lg`）。足りないときだけ `button.tsx` の `buttonVariants`（cva）にバリアントを追加する。フォーカスと無効状態は共通定義のままにする。
 - 呼び出し側の `className` は幅・配置・外側の余白に限る（例: `className="w-full md:w-auto"`）。
 - 送信は `type="submit"`、送信以外の操作は `type="button"`。
-  - 例: `<Button type="submit" size="lg" disabled={isUpdating}>保存する</Button>`。
+  - 例: `<Button type="submit" size="lg" disabled={isSaving}>保存する</Button>`。
 - 画面遷移は `Button asChild` と `Link` を組み合わせる。`asChild` は子のリンクにButtonのスタイルを渡し、`button` を生成しない。離脱確認が要るリンクは `GuardedLink` を使う。`button` と `a` を入れ子にしない。
   - 例: `<Button asChild size="lg"><Link href="/routes/new">新しいルートを作る</Link></Button>`（`Dashboard`）。
 - 地図上の専用操作は `ui/button` にまとめない。地点の追加・削除は `MainActionButton`、Undo と保存の補助操作は `SubActionButton`、距離とパネル開閉は `RouteMenuButton`、地図上の戻るは `RouteBackLink`。これらは円形の主操作、アイコンとラベルの縦積み、距離ラベル、アイコンだけの戻る、と役割が違う。
@@ -66,8 +65,8 @@
 - mutation hook 名は **`use<動詞><名詞>`**（例: `useCreateRouteDraft`、`useUpdateRoutePoints`、`useUpdateRouteDetails`、`useDeleteRoute`、`useCompleteRoute`、`useUpdateUserProfile`）。
 - 戻り値は操作関数、進行フラグ、`error`、`reset`。進行フラグは動詞に合わせる（`isCreating`、`isUpdating`、`isDeleting`、`isCompleting`）。例: `useUpdateRoutePoints` は `{ updatePoints, isUpdating, error, reset }`。
 - `onSuccess` で影響する query を invalidate する。複数なら `Promise.all`。
-- mutation の結果は **`try { await ... } catch { toast.error(...) }`** で受ける。画面hookがtoastと二重送信防止を持つ。
-- 保存・削除後に一覧や詳細が RSC 由来の画面へ戻るときは `router.push` または `router.replace` の後に `router.refresh()`（例: `useUserProfileEdit` は `push`、`RouteCreateMap` と `useRouteDelete` は `replace`）。
+- フォームの保存結果は `runWithNotification` で通知し、成功した場合に画面から遷移や再取得を行う。二重送信防止には `useSubmitGuard` を使う。
+- 保存・削除後に一覧や詳細が RSC 由来の画面へ戻るときは `router.push` または `router.replace` の後に `router.refresh()`（`UserProfileEdit` と `RouteDetailEdit` は `push`、`RouteCreateMap` と `useRouteDelete` は `replace`）。
 
 ### エラー
 

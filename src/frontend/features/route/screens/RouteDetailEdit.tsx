@@ -74,7 +74,7 @@ export function RouteDetailEdit({ route }: RouteDetailEditProps) {
     router.push(`/routes/${route.id}`);
     router.refresh();
   });
-  const handleSave = guardSubmit(submit, isSaving);
+  const handleSave = guardSubmit(submit, isUpdating || isCompleting);
 
   const titleId = useId();
   const titleErrorId = `${titleId}-error`;

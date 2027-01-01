@@ -32,8 +32,7 @@ const toOptionalNumber = (value: string) =>
  */
 export function UserInitialProfile({ initialValues }: UserInitialProfileProps) {
   const router = useRouter();
-  const { completeInitialProfile, isCompleting: isCompletingProfile } =
-    useCompleteInitialProfile();
+  const { completeInitialProfile, isCompleting } = useCompleteInitialProfile();
 
   const form = useForm<UserInitialProfileInput>({
     resolver: zodResolver(userInitialProfileSchema),
@@ -52,8 +51,8 @@ export function UserInitialProfile({ initialValues }: UserInitialProfileProps) {
 
     router.refresh();
   });
-  const save = guardSubmit(submit, isCompletingProfile);
-  const isCompleting = isCompletingProfile || form.formState.isSubmitting;
+  const save = guardSubmit(submit, isCompleting);
+  const isSaving = isCompleting || form.formState.isSubmitting;
 
   const {
     register,
@@ -82,7 +81,7 @@ export function UserInitialProfile({ initialValues }: UserInitialProfileProps) {
             <Input
               {...fieldProps}
               type="date"
-              disabled={isCompleting}
+              disabled={isSaving}
               {...register("birthDate", {
                 setValueAs: toOptionalString,
               })}
@@ -100,7 +99,7 @@ export function UserInitialProfile({ initialValues }: UserInitialProfileProps) {
               onValueChange={gender.onChange}
               placeholder="選択してください"
               className="w-full"
-              disabled={isCompleting}
+              disabled={isSaving}
             />
           )}
         </FormField>
@@ -113,7 +112,7 @@ export function UserInitialProfile({ initialValues }: UserInitialProfileProps) {
               value={pace.value}
               onChangeValue={pace.onChange}
               placeholder="選択してください"
-              disabled={isCompleting}
+              disabled={isSaving}
             />
           )}
         </FormField>
@@ -126,7 +125,7 @@ export function UserInitialProfile({ initialValues }: UserInitialProfileProps) {
                 type="number"
                 step="any"
                 inputMode="numeric"
-                disabled={isCompleting}
+                disabled={isSaving}
                 {...register("height", {
                   setValueAs: toOptionalNumber,
                 })}
@@ -141,7 +140,7 @@ export function UserInitialProfile({ initialValues }: UserInitialProfileProps) {
                 type="number"
                 step="any"
                 inputMode="numeric"
-                disabled={isCompleting}
+                disabled={isSaving}
                 {...register("weight", {
                   setValueAs: toOptionalNumber,
                 })}
@@ -150,13 +149,8 @@ export function UserInitialProfile({ initialValues }: UserInitialProfileProps) {
           </FormField>
         </div>
 
-        <Button
-          size="lg"
-          type="submit"
-          className="w-full"
-          disabled={isCompleting}
-        >
-          {isCompleting ? "保存中..." : "初期設定を完了"}
+        <Button size="lg" type="submit" className="w-full" disabled={isSaving}>
+          {isSaving ? "保存中..." : "初期設定を完了"}
         </Button>
       </form>
     </section>
