@@ -1,6 +1,16 @@
 "use client";
 
 import { useId } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { useRouter } from "next/navigation";
+import { runWithNotification } from "~/frontend/lib/runWithNotification";
+import {
+  routeUpdateDetailsSchema,
+  type RouteUpdateDetailsInput,
+} from "~/shared/schemas";
+import { useSubmitGuard } from "~/frontend/hooks/shared/useSubmitGuard";
+import { useUnsavedChangesGuard } from "~/frontend/hooks/shared/useUnsavedChangesGuard";
 import type { RouterOutputs } from "~/trpc/react";
 import { BackLink } from "~/frontend/components/app-ui/BackLink";
 import { NavigationGuardProvider } from "~/frontend/providers/NavigationGuardProvider";
@@ -9,7 +19,8 @@ import { Button } from "~/frontend/components/ui/button";
 import { Input } from "~/frontend/components/ui/input";
 import { getRouteCalculationWarningMessage } from "../lib/getRouteCalculationWarningMessage";
 import { RouteImageEditor } from "../components/RouteImageEditor";
-import { useRouteDetailEdit } from "../hooks/useRouteDetailEdit";
+import { useCompleteRoute } from "../api/useCompleteRoute";
+import { useUpdateRouteDetails } from "../api/useUpdateRouteDetails";
 
 type RouteDetailEditProps = {
   route: Pick<
@@ -26,8 +37,45 @@ type RouteDetailEditProps = {
 
 /** ルート名の入力を表示する。下書きは完了、完了済みは名前だけを保存する。 */
 export function RouteDetailEdit({ route }: RouteDetailEditProps) {
-  const { form, save, editMap, isSaving, canSave, confirmNavigation } =
-    useRouteDetailEdit(route);
+  const router = useRouter();
+  const { updateDetails, isUpdating } = useUpdateRouteDetails();
+  const { completeRoute, isCompleting } = useCompleteRoute();
+  const form = useForm<RouteUpdateDetailsInput>({
+    resolver: zodResolver(routeUpdateDetailsSchema),
+    defaultValues: { id: route.id, title: route.title },
+    mode: "onChange",
+  });
+  const { guardSubmit, isSubmitLocked } = useSubmitGuard();
+  const { isDirty, isValid, isSubmitting } = form.formState;
+  const isSaving = isUpdating || isCompleting || isSubmitting;
+
+  const canSave = isValid && (route.status === "draft" || isDirty);
+  const confirmUnsavedChanges = useUnsavedChangesGuard(isDirty);
+  const confirmNavigation = () =>
+    !isSubmitLocked() && !isSaving && confirmUnsavedChanges();
+
+  const submit = form.handleSubmit(async (values) => {
+    const saved = await runWithNotification({
+      action: async () => {
+        if (form.formState.isDirty) {
+          await updateDetails(values);
+          form.reset(values);
+        }
+        if (route.status === "draft") {
+          await completeRoute({ id: route.id });
+        }
+      },
+      successMessage: "ルートを保存しました。",
+      errorMessage:
+        "ルートを保存できませんでした。時間をおいて再度お試しください。",
+    });
+    if (!saved) return;
+
+    router.push(`/routes/${route.id}`);
+    router.refresh();
+  });
+  const handleSave = guardSubmit(submit, isUpdating || isCompleting);
+
   const titleId = useId();
   const titleErrorId = `${titleId}-error`;
   const { errors, touchedFields, isSubmitted } = form.formState;
@@ -58,12 +106,7 @@ export function RouteDetailEdit({ route }: RouteDetailEditProps) {
           initialImageLimit={route.maxImagesPerRoute}
           disabled={isSaving}
         />
-        <form
-          onSubmit={(event) => {
-            void save(event);
-          }}
-          className="space-y-6"
-        >
+        <form onSubmit={handleSave} className="space-y-6">
           <div className="space-y-4">
             <h2 className="text-lg font-semibold">
               <label htmlFor={titleId}>ルート名</label>
@@ -99,7 +142,9 @@ export function RouteDetailEdit({ route }: RouteDetailEditProps) {
               size="lg"
               disabled={isSaving}
               onClick={() => {
-                void editMap();
+                if (confirmNavigation()) {
+                  router.push(`/routes/${route.id}/edit`);
+                }
               }}
             >
               地図を編集

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useUnsavedChangesGuard } from "~/frontend/hooks/shared/useUnsavedChangesGuard";
 import {
   routeCreateDraftSchema,
   type RouteCreateDraftInput,
@@ -23,18 +24,7 @@ export function useRoutePointChanges({ points, reset }: RoutePointDraft) {
   const parsed = routeCreateDraftSchema.safeParse({ points });
   const saveInput = isDirty && parsed.success ? parsed.data : undefined;
 
-  const confirmNavigation = () =>
-    !isDirty ||
-    window.confirm("未保存の変更があります。破棄して移動しますか？");
-
-  useEffect(() => {
-    if (!isDirty) return;
-    const beforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", beforeUnload);
-    return () => window.removeEventListener("beforeunload", beforeUnload);
-  }, [isDirty]);
+  const confirmNavigation = useUnsavedChangesGuard(isDirty);
 
   const markSaved = (nextPoints: RouteCreateDraftInput["points"]) => {
     setSavedPoints(nextPoints);

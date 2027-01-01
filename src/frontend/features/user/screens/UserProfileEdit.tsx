@@ -1,15 +1,22 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { useController, useForm } from "react-hook-form";
+import { runWithNotification } from "~/frontend/lib/runWithNotification";
+import { useSubmitGuard } from "~/frontend/hooks/shared/useSubmitGuard";
+import { useUpdateUserProfile } from "~/frontend/features/user/api/useUpdateUserProfile";
+import {
+  userProfileUpdateSchema,
+  type UserProfileUpdateInput,
+} from "~/shared/schemas";
 import { BackLink } from "~/frontend/components/app-ui/BackLink";
-import { useController } from "react-hook-form";
 import { Selectbox } from "~/frontend/components/app-ui/Selectbox";
 import PaceSelect from "~/frontend/features/pace/components/PaceSelect";
 import { Button } from "~/frontend/components/ui/button";
 import { Input } from "~/frontend/components/ui/input";
 import { FormField } from "~/frontend/components/app-ui/FormField";
 import { genderOptions } from "~/frontend/features/user/constants";
-import { useUserProfileEdit } from "~/frontend/features/user/hooks/useUserProfileEdit";
-import type { UserProfileUpdateInput } from "~/shared/schemas";
 
 type UserProfileEditProps = { initialValues: UserProfileUpdateInput };
 
@@ -23,7 +30,34 @@ const toNullableNumber = (value: string) =>
  * 保存成功時はホームへ遷移して再取得し、失敗時は入力を保ってtoastを表示する。
  */
 export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
-  const { form, save, isUpdating } = useUserProfileEdit(initialValues);
+  const router = useRouter();
+  const { updateUserProfile, isUpdating } = useUpdateUserProfile();
+  const form = useForm<UserProfileUpdateInput>({
+    resolver: zodResolver(userProfileUpdateSchema),
+    defaultValues: initialValues,
+  });
+  const { guardSubmit } = useSubmitGuard();
+  const submit = form.handleSubmit(async () => {
+    const changes = form.getValues(undefined, { dirtyFields: true });
+    const result = userProfileUpdateSchema.safeParse(changes);
+    if (!result.success) {
+      form.setError("root", { message: "1つ以上の項目を入力してください" });
+      return;
+    }
+    const saved = await runWithNotification({
+      action: () => updateUserProfile(result.data),
+      successMessage: "プロフィールを更新しました。",
+      errorMessage:
+        "プロフィールを更新できませんでした。時間をおいて再度お試しください。",
+    });
+    if (!saved) return;
+
+    router.push("/");
+    router.refresh();
+  });
+  const save = guardSubmit(submit, isUpdating);
+  const isSaving = isUpdating || form.formState.isSubmitting;
+
   const {
     register,
     control,
@@ -55,7 +89,7 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
             <Input
               {...fieldProps}
               type="date"
-              disabled={isUpdating}
+              disabled={isSaving}
               {...register("birthDate", {
                 setValueAs: toNullableString,
               })}
@@ -75,7 +109,7 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
               }
               placeholder="選択してください"
               className="w-full"
-              disabled={isUpdating}
+              disabled={isSaving}
             />
           )}
         </FormField>
@@ -88,7 +122,7 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
               value={pace.value}
               onChangeValue={pace.onChange}
               placeholder="選択してください"
-              disabled={isUpdating}
+              disabled={isSaving}
             />
           )}
         </FormField>
@@ -101,7 +135,7 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
                 type="number"
                 step="any"
                 inputMode="numeric"
-                disabled={isUpdating}
+                disabled={isSaving}
                 {...register("height", {
                   setValueAs: toNullableNumber,
                 })}
@@ -116,7 +150,7 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
                 type="number"
                 step="any"
                 inputMode="numeric"
-                disabled={isUpdating}
+                disabled={isSaving}
                 {...register("weight", {
                   setValueAs: toNullableNumber,
                 })}
@@ -135,9 +169,9 @@ export function UserProfileEdit({ initialValues }: UserProfileEditProps) {
             size="lg"
             type="submit"
             className="w-full md:w-auto md:min-w-36"
-            disabled={isUpdating}
+            disabled={isSaving}
           >
-            {isUpdating ? "更新中..." : "保存する"}
+            {isSaving ? "更新中..." : "保存する"}
           </Button>
         </div>
       </form>
