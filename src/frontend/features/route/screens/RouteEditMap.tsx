@@ -54,16 +54,8 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
   const { saveInput, isDirty, confirmNavigation, discardChanges, markSaved } =
     useRoutePointChanges(pointEditor);
   const submitting = useRef(false);
-  const {
-    points,
-    canUndo,
-    undo,
-    selectedPoint,
-    setSelectedPoint,
-    isSelectedPointInRoute,
-    canTogglePoint,
-    toggleSelectedPoint,
-  } = pointEditor;
+  const { points, selectedPoint, setSelectedPoint, isSelectedPointInRoute } =
+    pointEditor;
   const { polylinePath, directions, isLoading, warningMessage } =
     useRouteEditDirection(route, points);
   const { pace, setPace, weightKg } = useRunEstimateInputs();
@@ -202,18 +194,10 @@ function RouteEditMapContent({ route }: RouteEditMapProps) {
               </p>
             )}
             <RouteControls
-              pointType={isSelectedPointInRoute ? "delete" : "add"}
-              canTogglePoint={canTogglePoint && !unavailable && !isBusy}
-              onTogglePoint={toggleSelectedPoint}
-              leftButton={
-                <SubActionButton
-                  type="undo"
-                  label="1つ戻す"
-                  disabled={!canUndo || isBusy}
-                  onClick={undo}
-                />
-              }
-              rightButton={
+              editor={pointEditor}
+              disabled={isBusy}
+              streetViewUnavailable={unavailable}
+              saveButton={
                 <SubActionButton
                   type="save"
                   label={isSaving ? "更新中..." : "更新する"}

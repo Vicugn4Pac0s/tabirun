@@ -16,18 +16,16 @@ describe("RouteControls", () => {
       const user = userEvent.setup();
       render(
         <RouteControls
-          pointType={type}
-          canTogglePoint={true}
-          onTogglePoint={onPoint}
-          leftButton={
-            <SubActionButton
-              type="undo"
-              label="1つ戻す"
-              disabled={false}
-              onClick={onUndo}
-            />
-          }
-          rightButton={
+          editor={{
+            isSelectedPointInRoute: type === "delete",
+            canTogglePoint: true,
+            toggleSelectedPoint: onPoint,
+            canUndo: true,
+            undo: onUndo,
+          }}
+          disabled={false}
+          streetViewUnavailable={false}
+          saveButton={
             <SubActionButton
               type="save"
               label="詳細入力へ"
@@ -60,18 +58,16 @@ describe("RouteControls", () => {
       <>
         <input aria-label="ルート名" />
         <RouteControls
-          pointType="add"
-          canTogglePoint={true}
-          onTogglePoint={onPoint}
-          leftButton={
-            <SubActionButton
-              type="undo"
-              label="1つ戻す"
-              disabled={false}
-              onClick={onUndo}
-            />
-          }
-          rightButton={
+          editor={{
+            isSelectedPointInRoute: false,
+            canTogglePoint: true,
+            toggleSelectedPoint: onPoint,
+            canUndo: true,
+            undo: onUndo,
+          }}
+          disabled={false}
+          streetViewUnavailable={false}
+          saveButton={
             <SubActionButton
               type="save"
               label="更新する"
@@ -95,6 +91,32 @@ describe("RouteControls", () => {
     expect(onSave).toHaveBeenCalledOnce();
   });
 
+  it("Undo履歴がないときは「1つ戻す」だけを無効にする", async () => {
+    const onUndo = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <RouteControls
+        editor={{
+          isSelectedPointInRoute: false,
+          canTogglePoint: true,
+          toggleSelectedPoint: vi.fn(),
+          canUndo: false,
+          undo: onUndo,
+        }}
+        disabled={false}
+        streetViewUnavailable={false}
+        saveButton={<SubActionButton type="save" label="更新する" />}
+      />,
+    );
+
+    const undoButton = screen.getByRole("button", { name: "1つ戻す" });
+    expect(undoButton).toBeDisabled();
+    expect(screen.getByRole("button", { name: "地点を追加" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "更新する" })).toBeEnabled();
+    await user.click(undoButton);
+    expect(onUndo).not.toHaveBeenCalled();
+  });
+
   it("各操作の無効状態を反映し、無効な地点操作はEnterでも実行しない", async () => {
     const onPoint = vi.fn();
     const onUndo = vi.fn();
@@ -102,18 +124,16 @@ describe("RouteControls", () => {
     const user = userEvent.setup();
     render(
       <RouteControls
-        pointType="add"
-        canTogglePoint={false}
-        onTogglePoint={onPoint}
-        leftButton={
-          <SubActionButton
-            type="undo"
-            label="1つ戻す"
-            disabled={true}
-            onClick={onUndo}
-          />
-        }
-        rightButton={
+        editor={{
+          isSelectedPointInRoute: false,
+          canTogglePoint: true,
+          toggleSelectedPoint: onPoint,
+          canUndo: true,
+          undo: onUndo,
+        }}
+        disabled={true}
+        streetViewUnavailable={false}
+        saveButton={
           <SubActionButton
             type="save"
             label="保存中..."
