@@ -4,7 +4,7 @@ import { useId } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { runWithNotification } from "~/frontend/lib/runWithNotification";
 import {
   routeUpdateDetailsSchema,
   type RouteUpdateDetailsInput,
@@ -55,21 +55,22 @@ export function RouteDetailEdit({ route }: RouteDetailEditProps) {
     !isSubmitLocked() && !isSaving && confirmUnsavedChanges();
 
   const submit = form.handleSubmit(async (values) => {
-    try {
-      if (form.formState.isDirty) {
-        await updateDetails(values);
-        form.reset(values);
-      }
-      if (route.status === "draft") {
-        await completeRoute({ id: route.id });
-      }
-    } catch {
-      toast.error(
+    const saved = await runWithNotification({
+      action: async () => {
+        if (form.formState.isDirty) {
+          await updateDetails(values);
+          form.reset(values);
+        }
+        if (route.status === "draft") {
+          await completeRoute({ id: route.id });
+        }
+      },
+      successMessage: "ルートを保存しました。",
+      errorMessage:
         "ルートを保存できませんでした。時間をおいて再度お試しください。",
-      );
-      return;
-    }
-    toast.success("ルートを保存しました。");
+    });
+    if (!saved) return;
+
     router.push(`/routes/${route.id}`);
     router.refresh();
   });

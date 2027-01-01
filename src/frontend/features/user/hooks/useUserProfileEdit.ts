@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { runWithNotification } from "~/frontend/lib/runWithNotification";
 import { useSubmitGuard } from "~/frontend/hooks/shared/useSubmitGuard";
 import { useUpdateUserProfile } from "~/frontend/features/user/api/useUpdateUserProfile";
 import {
@@ -34,15 +34,14 @@ export function useUserProfileEdit(initialValues: UserProfileUpdateInput) {
       form.setError("root", { message: "1つ以上の項目を入力してください" });
       return;
     }
-    try {
-      await updateUserProfile(result.data);
-    } catch {
-      toast.error(
+    const saved = await runWithNotification({
+      action: () => updateUserProfile(result.data),
+      successMessage: "プロフィールを更新しました。",
+      errorMessage:
         "プロフィールを更新できませんでした。時間をおいて再度お試しください。",
-      );
-      return;
-    }
-    toast.success("プロフィールを更新しました。");
+    });
+    if (!saved) return;
+
     router.push("/");
     router.refresh();
   });

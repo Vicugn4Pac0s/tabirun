@@ -1,7 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { runWithNotification } from "~/frontend/lib/runWithNotification";
 import { useSubmitGuard } from "~/frontend/hooks/shared/useSubmitGuard";
 import { useCompleteInitialProfile } from "~/frontend/features/user/api/useCompleteInitialProfile";
 import {
@@ -26,15 +26,14 @@ export function useUserInitialProfile(
 
   const { guardSubmit } = useSubmitGuard();
   const submit = form.handleSubmit(async (values) => {
-    try {
-      await completeInitialProfile(values);
-    } catch {
-      toast.error(
+    const saved = await runWithNotification({
+      action: () => completeInitialProfile(values),
+      successMessage: "初期設定を保存しました。",
+      errorMessage:
         "初期設定を保存できませんでした。時間をおいて再度お試しください。",
-      );
-      return;
-    }
-    toast.success("初期設定を保存しました。");
+    });
+    if (!saved) return;
+
     router.refresh();
   });
   const save = guardSubmit(submit, isCompleting);
