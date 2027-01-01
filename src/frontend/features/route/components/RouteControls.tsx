@@ -4,23 +4,33 @@ import type { ReactNode } from "react";
 import { useEnterKey } from "~/frontend/hooks/shared/useEnterKey";
 import MainActionButton from "~/frontend/features/route-points/components/MainActionButton";
 
+import SubActionButton from "~/frontend/features/route-points/components/SubActionButton";
+import type { useRoutePointEditor } from "../hooks/useRoutePointEditor";
+
 type RouteControlsProps = {
-  pointType: "add" | "delete";
-  canTogglePoint: boolean;
-  onTogglePoint: () => void;
-  leftButton: ReactNode;
-  rightButton: ReactNode;
+  editor: Pick<
+    ReturnType<typeof useRoutePointEditor>,
+    | "isSelectedPointInRoute"
+    | "canTogglePoint"
+    | "toggleSelectedPoint"
+    | "canUndo"
+    | "undo"
+  >;
+  disabled: boolean;
+  streetViewUnavailable: boolean;
+  saveButton: ReactNode;
 };
 
-/** 中央の地点操作と左右のUIを配置する。地点操作が可能な場合はEnterにも対応する。 */
+/** 地点操作・Undo・保存ボタンを配置し、地点操作が可能な場合はEnterにも対応する。 */
 export function RouteControls({
-  pointType,
-  canTogglePoint,
-  onTogglePoint,
-  leftButton,
-  rightButton,
+  editor,
+  disabled,
+  streetViewUnavailable,
+  saveButton,
 }: RouteControlsProps) {
-  useEnterKey(onTogglePoint, { enabled: canTogglePoint });
+  const canEditPoint =
+    editor.canTogglePoint && !streetViewUnavailable && !disabled;
+  useEnterKey(editor.toggleSelectedPoint, { enabled: canEditPoint });
 
   return (
     <div
@@ -30,15 +40,22 @@ export function RouteControls({
         if (event.key === "Enter") event.stopPropagation();
       }}
     >
-      <div className="min-w-0">{leftButton}</div>
-      <div className="relative -top-2 z-10">
-        <MainActionButton
-          type={pointType}
-          disabled={!canTogglePoint}
-          onClick={onTogglePoint}
+      <div className="min-w-0">
+        <SubActionButton
+          type="undo"
+          label="1つ戻す"
+          disabled={!editor.canUndo || disabled}
+          onClick={editor.undo}
         />
       </div>
-      <div className="min-w-0">{rightButton}</div>
+      <div className="relative -top-2 z-10">
+        <MainActionButton
+          type={editor.isSelectedPointInRoute ? "delete" : "add"}
+          disabled={!canEditPoint}
+          onClick={editor.toggleSelectedPoint}
+        />
+      </div>
+      <div className="min-w-0">{saveButton}</div>
     </div>
   );
 }

@@ -47,16 +47,8 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
   const { saveInput, isDirty, confirmNavigation, discardChanges, markSaved } =
     useRoutePointChanges(pointEditor);
   const submitting = useRef(false);
-  const {
-    points,
-    canUndo,
-    undo,
-    selectedPoint,
-    setSelectedPoint,
-    isSelectedPointInRoute,
-    canTogglePoint,
-    toggleSelectedPoint,
-  } = pointEditor;
+  const { points, selectedPoint, setSelectedPoint, isSelectedPointInRoute } =
+    pointEditor;
   const { polylinePath, directions, isLoading, error } = useRoutePolylinePath(
     points,
     { canUseDirections: true },
@@ -198,18 +190,10 @@ function RouteCreateMapContent({ defaultCenter }: RouteCreateMapProps) {
               </p>
             )}
             <RouteControls
-              pointType={isSelectedPointInRoute ? "delete" : "add"}
-              canTogglePoint={canTogglePoint && !unavailable && !isSaving}
-              onTogglePoint={toggleSelectedPoint}
-              leftButton={
-                <SubActionButton
-                  type="undo"
-                  label="1つ戻す"
-                  disabled={!canUndo || isSaving}
-                  onClick={undo}
-                />
-              }
-              rightButton={
+              editor={pointEditor}
+              disabled={isSaving}
+              streetViewUnavailable={unavailable}
+              saveButton={
                 <SubActionButton
                   type="save"
                   label={isSaving ? "保存中..." : "詳細入力へ"}
