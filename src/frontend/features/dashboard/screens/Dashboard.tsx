@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { Plus, Route } from "lucide-react";
+import { useState } from "react";
 import { Button } from "~/frontend/components/ui/button";
 import { useCurrentUserQuery } from "~/frontend/features/user/api/useCurrentUserQuery";
 import { UserProfileSummary } from "~/frontend/features/user/components/UserProfileSummary";
 import { useRoutesQuery } from "~/frontend/features/route/api/useRoutesQuery";
 import { RouteCard } from "~/frontend/features/route/components/RouteCard";
 import { RouteCardList } from "~/frontend/features/route/components/RouteCardList";
+import { ROUTE_DISTANCE_CATEGORY_LABELS } from "~/frontend/features/route/constants";
 import { InlineError } from "~/frontend/components/app-ui/InlineError";
 import { PageContainer } from "~/frontend/components/app-ui/PageContainer";
 
@@ -20,6 +22,13 @@ export function Dashboard() {
     error: routesError,
     refreshThumbnailUrls,
   } = useRoutesQuery();
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const visibleRoutes =
+    categoryFilter === "all"
+      ? routes
+      : routes.filter(
+          ({ distanceCategory }) => distanceCategory === categoryFilter,
+        );
 
   return (
     <div>
@@ -38,8 +47,8 @@ export function Dashboard() {
                 登録ルート
               </h1>
               {!routesLoading && !routesError && (
-                <p className="text-sm text-muted-foreground">
-                  {routes.length}件
+                <p aria-live="polite" className="text-sm text-muted-foreground">
+                  {visibleRoutes.length}件
                 </p>
               )}
             </div>
@@ -50,6 +59,27 @@ export function Dashboard() {
               </Link>
             </Button>
           </div>
+          {!routesLoading && !routesError && routes.length > 0 && (
+            <div className="mb-6 grid gap-3 sm:flex sm:flex-wrap sm:gap-4">
+              <label className="grid gap-1.5 text-sm font-medium">
+                距離区分（目安）
+                <select
+                  className="min-h-10 rounded-md border border-input bg-background px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                  value={categoryFilter}
+                  onChange={(event) => setCategoryFilter(event.target.value)}
+                >
+                  <option value="all">すべて</option>
+                  {Object.entries(ROUTE_DISTANCE_CATEGORY_LABELS).map(
+                    ([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </label>
+            </div>
+          )}
           {routesLoading ? (
             <p
               role="status"
@@ -76,13 +106,16 @@ export function Dashboard() {
                 <Link href="/routes/new">ルートを作る</Link>
               </Button>
             </div>
+          ) : visibleRoutes.length === 0 ? (
+            <p className="py-12 text-center text-muted-foreground">
+              この距離区分のルートはありません。
+            </p>
           ) : (
             <RouteCardList>
-              {routes.map((route) => (
+              {visibleRoutes.map((route) => (
                 <RouteCard
                   key={route.id}
                   route={route}
-                  pace={user?.pace}
                   onThumbnailLoadError={refreshThumbnailUrls}
                 />
               ))}

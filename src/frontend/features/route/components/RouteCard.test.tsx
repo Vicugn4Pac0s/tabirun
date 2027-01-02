@@ -12,22 +12,20 @@ import { RouteCard } from "./RouteCard";
 afterEach(cleanup);
 
 describe("RouteCard", () => {
-  it("詳細リンクに保存済み距離と設定ペースからの目安を表示する", () => {
+  it("詳細リンクに保存済みの距離区分を表示する", () => {
     render(
       <RouteCard
         route={{
           id: 42,
           title: "川沿いのルート",
-          distanceMeters: 6000,
+          distanceCategory: "middle",
           thumbnailUrl: null,
         }}
-        pace="5:30"
       />,
     );
     const link = screen.getByRole("link", { name: /川沿いのルート/ });
     expect(link).toHaveAttribute("href", "/routes/42");
-    expect(within(link).getByText("6.0")).toBeInTheDocument();
-    expect(within(link).getByText("目安 33分")).toBeInTheDocument();
+    expect(within(link).getByText("ミドル 5〜10km")).toBeInTheDocument();
     expect(within(link).getByText("NO IMAGE").parentElement).toHaveStyle({
       aspectRatio: "4 / 3",
     });
@@ -40,7 +38,7 @@ describe("RouteCard", () => {
         route={{
           id: 42,
           title: "川沿いのルート",
-          distanceMeters: 6000,
+          distanceCategory: "middle",
           thumbnailUrl,
         }}
       />,
@@ -60,7 +58,7 @@ describe("RouteCard", () => {
         route={{
           id: 42,
           title: "縦長の写真があるルート",
-          distanceMeters: 6000,
+          distanceCategory: "middle",
           thumbnailUrl: "https://storage.example.test/portrait.webp",
         }}
       />,
@@ -77,33 +75,18 @@ describe("RouteCard", () => {
     expect(image.parentElement).toHaveStyle({ aspectRatio: "4 / 3" });
   });
 
-  it("距離がなければ距離と時間を未計測表示にする", () => {
+  it("区分がなければ未設定を表示する", () => {
     render(
       <RouteCard
         route={{
           id: 1,
           title: "未計測",
-          distanceMeters: null,
+          distanceCategory: null,
           thumbnailUrl: null,
         }}
-        pace="5:00"
       />,
     );
     expect(screen.getByText("—")).toBeInTheDocument();
-    expect(screen.getByText("目安 —分")).toBeInTheDocument();
-  });
-  it("設定ペースがなければ距離だけを表示する", () => {
-    render(
-      <RouteCard
-        route={{
-          id: 1,
-          title: "ペース未設定",
-          distanceMeters: 8400,
-          thumbnailUrl: null,
-        }}
-      />,
-    );
-    expect(screen.getByText("8.4")).toBeInTheDocument();
-    expect(screen.getByText("目安 —分")).toBeInTheDocument();
+    expect(screen.getByRole("link")).toHaveAccessibleName(/距離区分未設定/);
   });
 });

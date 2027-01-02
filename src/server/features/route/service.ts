@@ -33,12 +33,16 @@ import { getRouteImages, removeDeletedRouteImages } from "./images/service";
 import { signRouteImageUrls } from "./images/client";
 import { findFirstRouteImages } from "./images/repository";
 import type { routes } from "~/server/db/schema";
+import { classifyRouteDistance } from "./domain";
 
 type RouteDirectionDb = Pick<
   typeof db,
   "query" | "insert" | "update" | "select" | "delete" | "transaction"
 >;
-type RouteForDirection = Omit<typeof routes.$inferSelect, "points"> & {
+type RouteForDirection = Omit<
+  typeof routes.$inferSelect,
+  "points" | "distanceCategory"
+> & {
   points: RouteCreateDraftInput["points"];
 };
 
@@ -132,7 +136,9 @@ export async function createRouteDraft(
       status: "draft",
     });
     if (!created) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-    await ensureRouteDirection(tx, userId, toRoute(created));
+    await ensureRouteDirection(tx, userId, toRoute(created), {
+      updateDistanceCategory: true,
+    });
     return { id: created.id };
   });
 }
@@ -155,14 +161,16 @@ export async function updateRoutePoints(
       points: JSON.stringify(input.points),
       updatedAt: new Date(),
       ...CLEARED_DIRECTION,
+      distanceCategory: null,
     };
     const updated = await updateOwnedRoute(tx, userId, input.id, changes);
     if (updated.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
-    await ensureRouteDirection(tx, userId, {
-      ...existing,
-      ...changes,
-      points: input.points,
-    });
+    await ensureRouteDirection(
+      tx,
+      userId,
+      { ...existing, ...changes, points: input.points },
+      { updateDistanceCategory: true },
+    );
   });
 }
 
@@ -220,6 +228,7 @@ export async function ensureRouteDirection(
   tx: RouteDirectionDb,
   userId: string,
   route: RouteForDirection,
+  { updateDistanceCategory = false } = {},
 ): Promise<
   | { direction: SavedRouteDirection; directionErrorCode: null }
   | { direction: null; directionErrorCode: "INTERNAL_SERVER_ERROR" }
@@ -229,6 +238,21 @@ export async function ensureRouteDirection(
   const now = new Date();
   const reusable = getReusableRouteDirection(route, points, now);
   if (reusable) return { direction: reusable, directionErrorCode: null };
+
+  async function saveDirection(result: SavedRouteDirection) {
+    const distanceCategory =
+      result.directionSource === "routes_api" && result.distanceMeters !== null
+        ? classifyRouteDistance(result.distanceMeters)
+        : null;
+    const updated = await saveOwnedRouteDirection(
+      tx,
+      userId,
+      route.id,
+      result,
+      updateDistanceCategory ? distanceCategory : undefined,
+    );
+    if (updated.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
+  }
 
   // 同一トランザクションのSQL失敗はPostgresがtxを中断する。SAVEPOINT内に閉じ、失敗はキャッシュミスにする。
   let preview: SavedRouteDirection | null = null;
@@ -243,13 +267,7 @@ export async function ensureRouteDirection(
     );
   }
   if (preview) {
-    const updated = await saveOwnedRouteDirection(
-      tx,
-      userId,
-      route.id,
-      preview,
-    );
-    if (updated.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
+    await saveDirection(preview);
     return { direction: preview, directionErrorCode: null };
   }
 
@@ -279,8 +297,7 @@ export async function ensureRouteDirection(
     result = validated;
   }
 
-  const updated = await saveOwnedRouteDirection(tx, userId, route.id, result);
-  if (updated.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
+  await saveDirection(result);
 
   return { direction: result, directionErrorCode: null };
 }

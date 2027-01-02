@@ -1,0 +1,2 @@
+ALTER TABLE "tabirun_route" ADD COLUMN "distance_category" text;--> statement-breakpoint
+ALTER TABLE "tabirun_route" ADD CONSTRAINT "route_distance_category_valid" CHECK ("tabirun_route"."distance_category" in ('short', 'middle', 'long', 'extra_long'));
