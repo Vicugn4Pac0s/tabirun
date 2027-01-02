@@ -30,7 +30,7 @@ export function findUserRoutes(
     .select({
       id: routes.id,
       title: routes.title,
-      distanceMeters: routes.distanceMeters,
+      distanceCategory: routes.distanceCategory,
       createdById: routes.createdById,
       createdAt: routes.createdAt,
       updatedAt: routes.updatedAt,

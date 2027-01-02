@@ -35,7 +35,7 @@ beforeEach(() => {
       {
         id: 123,
         title: "朝のルート",
-        distanceMeters: 5200,
+        distanceCategory: "middle",
         thumbnailUrl: null,
         createdAt: new Date("2026-10-24"),
         updatedAt: null,
@@ -56,7 +56,7 @@ describe("Dashboard", () => {
         {
           id: 123,
           title: "朝のルート",
-          distanceMeters: 5200,
+          distanceCategory: "middle",
           thumbnailUrl: "https://storage.example.test/route.webp?token=expired",
         },
       ],
@@ -132,8 +132,8 @@ describe("Dashboard", () => {
     expect(
       screen.getByRole("heading", { name: "登録ルート" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("5.2")).toBeInTheDocument();
-    expect(screen.getByText("目安 26分")).toBeInTheDocument();
+    const card = screen.getByRole("link", { name: /朝のルート/ });
+    expect(within(card).getByText("ミドル 5〜10km")).toBeInTheDocument();
     expect(screen.queryByText(/更新日/)).not.toBeInTheDocument();
     expect(screen.queryByText(/\d+\s*地点/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /朝のルート/ })).toHaveAttribute(
@@ -154,6 +154,50 @@ describe("Dashboard", () => {
       "href",
       "/routes/new",
     );
+  });
+  it("距離区分で絞り込み、すべてに戻すと未設定も元の順序で表示する", () => {
+    routesQuery.mockReturnValue({
+      routes: [
+        { id: 1, title: "未設定", distanceCategory: null, thumbnailUrl: null },
+        {
+          id: 2,
+          title: "長いコース",
+          distanceCategory: "long",
+          thumbnailUrl: null,
+        },
+        {
+          id: 3,
+          title: "短いコース",
+          distanceCategory: "short",
+          thumbnailUrl: null,
+        },
+      ],
+      isLoading: false,
+      error: null,
+    });
+    render(<Dashboard />);
+    const filter = screen.getByRole("combobox", { name: "距離区分（目安）" });
+    const region = within(screen.getByRole("region", { name: "登録ルート" }));
+    const cardLinks = () =>
+      within(region.getByRole("list"))
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href"));
+
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    expect(
+      within(filter).queryByRole("option", { name: "未設定" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(filter, { target: { value: "short" } });
+    expect(cardLinks()).toEqual(["/routes/3"]);
+    expect(region.getByText("1件")).toBeVisible();
+    fireEvent.change(filter, { target: { value: "middle" } });
+    expect(region.queryByRole("list")).not.toBeInTheDocument();
+    expect(
+      region.getByText("この距離区分のルートはありません。"),
+    ).toBeVisible();
+    fireEvent.change(filter, { target: { value: "all" } });
+    expect(cardLinks()).toEqual(["/routes/1", "/routes/2", "/routes/3"]);
   });
   it("読み込み中はカードや空状態を表示しない", () => {
     routesQuery.mockReturnValue({ routes: [], isLoading: true, error: null });

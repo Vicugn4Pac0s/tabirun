@@ -186,7 +186,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("route.getByUser", () => {
-  it("保存済み距離を含む一覧項目だけを返し、経路を再計算しない", async () => {
+  it("保存済みの距離区分を含む一覧項目だけを返し、経路を再計算しない", async () => {
     const { id, title, createdById, createdAt, updatedAt } = savedRoute;
     const listRoute = {
       id,
@@ -194,7 +194,7 @@ describe("route.getByUser", () => {
       createdById,
       createdAt,
       updatedAt,
-      distanceMeters: snapshot.distanceMeters,
+      distanceCategory: "short",
     };
     selectWhere.mockResolvedValue([listRoute]);
 
@@ -206,7 +206,7 @@ describe("route.getByUser", () => {
       expect.objectContaining({
         id: routes.id,
         title: routes.title,
-        distanceMeters: routes.distanceMeters,
+        distanceCategory: routes.distanceCategory,
         createdById: routes.createdById,
         createdAt: routes.createdAt,
         updatedAt: routes.updatedAt,

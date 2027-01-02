@@ -6,22 +6,22 @@ const routes = [
   {
     id: 1,
     title: "川沿いのランニングコース",
-    distanceMeters: 5200,
+    distanceCategory: "middle",
     thumbnailUrl: "/images/home-hero.jpg",
   },
   {
     id: 2,
     title: "公園を巡るルート",
-    distanceMeters: 6000,
+    distanceCategory: "middle",
     thumbnailUrl: null,
   },
   {
     id: 3,
     title: "街中を走るルート",
-    distanceMeters: 7600,
+    distanceCategory: "extra_long",
     thumbnailUrl: null,
   },
-];
+] as const;
 
 const meta = {
   title: "Features/Route/RouteCardList",
@@ -36,9 +36,7 @@ const meta = {
     ),
   ],
   args: {
-    children: routes.map((route) => (
-      <RouteCard key={route.id} route={route} pace="6:10" />
-    )),
+    children: routes.map((route) => <RouteCard key={route.id} route={route} />),
   },
 } satisfies Meta<typeof RouteCardList>;
 

@@ -15,10 +15,9 @@ const meta = {
     route: {
       id: 1,
       title: "川沿いを走るランニングコース",
-      distanceMeters: 5200,
+      distanceCategory: "middle",
       thumbnailUrl: null,
     },
-    pace: "6:10",
   },
 } satisfies Meta<typeof RouteCard>;
 
@@ -31,7 +30,7 @@ export const Unmeasured: Story = {
     route: {
       id: 2,
       title: "距離のないルート",
-      distanceMeters: null,
+      distanceCategory: null,
       thumbnailUrl: null,
     },
   },
